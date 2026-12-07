@@ -1505,3 +1505,82 @@ html {
     border-color: rgba(255, 217, 61, 0.4);
     box-shadow: 0 0 20px rgba(255, 217, 61, 0.05);
 }
+
+/* --- Баннер «Что нового» в меню --- */
+.whats-new {
+    max-width: 960px;
+    margin: 1.5rem auto 2rem;
+    padding: 0.85rem 1.1rem;
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
+    background: linear-gradient(135deg, rgba(123, 108, 246, 0.12), rgba(196, 181, 253, 0.06));
+    border: 1px solid rgba(196, 181, 253, 0.25);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    animation: whatsNewIn 0.5s ease-out both;
+}
+
+@keyframes whatsNewIn {
+    0% { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+.whats-new-badge {
+    flex-shrink: 0;
+    background: #7b6cf6;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
+    line-height: 1;
+    margin-top: 0.1rem;
+    box-shadow: 0 0 12px rgba(123, 108, 246, 0.5);
+    animation: whatsNewPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes whatsNewPulse {
+    0%, 100% { box-shadow: 0 0 12px rgba(123, 108, 246, 0.4); }
+    50% { box-shadow: 0 0 20px rgba(123, 108, 246, 0.85); }
+}
+
+.whats-new-body { flex: 1 1 auto; min-width: 0; }
+
+.whats-new-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.5);
+    margin-bottom: 0.2rem;
+    font-weight: 600;
+}
+
+.whats-new-text {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.whats-new-text a {
+    color: #c4b5fd;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(196, 181, 253, 0.5);
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.whats-new-text a:hover {
+    color: #fff;
+    border-bottom-color: #fff;
+}
+
+@media (max-width: 600px) {
+    .whats-new {
+        margin: 1rem 1rem 1.5rem;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+}
