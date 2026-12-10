@@ -11,6 +11,7 @@ window.App = (function () {
     const screenTonalExercise = document.getElementById('screen-tonal');
     const screenLightDragExercise = document.getElementById('screen-lightdrag');
     const screenPoseExercise = document.getElementById('screen-pose');
+    const screenLoomisExercise = document.getElementById('screen-loomis');
 
     const sections = {
         line: { el: screenExercise, mod: () => window.Line },
@@ -21,26 +22,22 @@ window.App = (function () {
         blind: { el: screenBlindExercise, mod: () => window.Blind },
         tonal: { el: screenTonalExercise, mod: () => window.Tonal },
         lightdrag: { el: screenLightDragExercise, mod: () => window.LightDrag },
-        pose: { el: screenPoseExercise, mod: () => window.Pose }
+        pose: { el: screenPoseExercise, mod: () => window.Pose },
+        loomis: { el: screenLoomisExercise, mod: () => window.Loomis }
     };
 
     const allScreens = [
         screenExercise, screenColorExercise, screenVectorExercise,
         screenPressureExercise, screenTemperatureExercise, screenBlindExercise,
-        screenTonalExercise, screenLightDragExercise, screenPoseExercise
+        screenTonalExercise, screenLightDragExercise, screenPoseExercise,
+        screenLoomisExercise
     ];
 
     function startExercise(type) {
         const section = sections[type];
         if (!section) return;
-
         allScreens.forEach(s => s.style.display = 'none');
         screenMenu.classList.add('hidden');
-        if (type === 'pose') {
-    localStorage.setItem('pose_news_seen', '1');
-    const banner = document.querySelector('.whats-new');
-    if (banner) banner.style.display = 'none';
-}
         section.el.style.display = 'flex';
         section.mod().enter();
     }
@@ -50,6 +47,7 @@ window.App = (function () {
         if (screenTemperatureExercise.style.display === 'flex' && window.Temperature) window.Temperature.stop();
         if (screenBlindExercise.style.display === 'flex' && window.Blind) window.Blind.stop();
         if (screenPoseExercise.style.display === 'flex' && window.Pose) window.Pose.stop();
+        if (screenLoomisExercise.style.display === 'flex' && window.Loomis) window.Loomis.stop();
 
         document.getElementById('dev-panel').classList.add('hidden');
         document.getElementById('color-dev-panel').classList.add('hidden');
@@ -59,6 +57,27 @@ window.App = (function () {
         screenMenu.classList.remove('hidden');
     }
 
+    /* === ПЕРЕКЛЮЧАТЕЛЬ УПРАЖНЕНИЯ / ИНСТРУМЕНТЫ === */
+    function setCategory(cat) {
+        if (cat !== 'exercise' && cat !== 'tool') cat = 'exercise';
+        screenMenu.dataset.show = cat;
+        document.querySelectorAll('#screen-menu .cat-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.category === cat);
+        });
+        const subtitle = screenMenu.querySelector('.header p');
+        if (subtitle) {
+            subtitle.textContent = cat === 'tool'
+                ? 'Выберите инструмент'
+                : 'Выберите упражнение, чтобы начать практику';
+        }
+        const menuNav = screenMenu.querySelector('.menu');
+        if (menuNav) menuNav.scrollLeft = 0;
+    }
+    document.querySelectorAll('#screen-menu .cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCategory(btn.dataset.category));
+    });
+
+    /* --- Dev-панель --- */
     const pressedKeys = new Set();
     let devToggleArmed = true;
 
@@ -75,7 +94,6 @@ window.App = (function () {
             else if (vectorOpen) window.Vector.toggleVectorDevPanel();
         }
     });
-
     window.addEventListener('keyup', e => {
         pressedKeys.delete(e.code);
         if (!pressedKeys.has('KeyD') || !pressedKeys.has('KeyV')) devToggleArmed = true;
@@ -94,6 +112,7 @@ window.App = (function () {
         if (screenPoseExercise.style.display === 'flex') window.Pose.resizeCanvas();
     }, 200));
 
+    /* --- Скролл колесиком в меню --- */
     let snapTimeout;
     screenMenu.addEventListener('wheel', (e) => {
         if (screenMenu.classList.contains('hidden') || screenMenu.style.display === 'none') return;
@@ -107,13 +126,11 @@ window.App = (function () {
         snapTimeout = setTimeout(() => { menuNav.style.scrollSnapType = ''; }, 200);
     }, { passive: false });
 
+    /* --- Пиннинг --- */
     const PIN_KEY = 'artist_helper_pinned_sections_v1';
     let pinnedSections = [];
-    try {
-        pinnedSections = JSON.parse(localStorage.getItem(PIN_KEY)) || [];
-    } catch (e) {
-        pinnedSections = [];
-    }
+    try { pinnedSections = JSON.parse(localStorage.getItem(PIN_KEY)) || []; }
+    catch (e) { pinnedSections = []; }
 
     const menuContainer = document.querySelector('#screen-menu .menu');
     const cardElements = Array.from(menuContainer.querySelectorAll('a'));
@@ -127,27 +144,21 @@ window.App = (function () {
         const match = card.getAttribute('onclick').match(/'([^']+)'/);
         if (!match) return;
         const id = match[1];
-
         const pinBtn = document.createElement('div');
         pinBtn.className = 'card-pin';
         pinBtn.title = "Закрепить";
         pinBtn.innerHTML = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2 L15 9 L22 9 L16.5 13.5 L18.5 21 L12 16.5 L5.5 21 L7.5 13.5 L2 9 L9 9 Z" /></svg>`;
-
         pinBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             togglePin(id);
         });
-
         card.appendChild(pinBtn);
     });
 
     function togglePin(id) {
-        if (pinnedSections.includes(id)) {
-            pinnedSections = pinnedSections.filter(p => p !== id);
-        } else {
-            pinnedSections.unshift(id);
-        }
+        if (pinnedSections.includes(id)) pinnedSections = pinnedSections.filter(p => p !== id);
+        else pinnedSections.unshift(id);
         localStorage.setItem(PIN_KEY, JSON.stringify(pinnedSections));
         applyReorder(true);
     }
@@ -158,7 +169,6 @@ window.App = (function () {
             cardElements.forEach(card => positions.set(card, card.getBoundingClientRect()));
             menuContainer.style.scrollSnapType = 'none';
         }
-
         const sortedCards = [...cardElements].sort((a, b) => {
             const idA = a.getAttribute('onclick').match(/'([^']+)'/)[1];
             const idB = b.getAttribute('onclick').match(/'([^']+)'/)[1];
@@ -169,7 +179,6 @@ window.App = (function () {
             if (idxB !== -1) return 1;
             return originalOrder.indexOf(idA) - originalOrder.indexOf(idB);
         });
-
         sortedCards.forEach(card => {
             const id = card.getAttribute('onclick').match(/'([^']+)'/)[1];
             const pinBtn = card.querySelector('.card-pin');
@@ -184,7 +193,6 @@ window.App = (function () {
             }
             menuContainer.appendChild(card);
         });
-
         if (animate) {
             sortedCards.forEach(card => {
                 const firstRect = positions.get(card);
@@ -202,23 +210,18 @@ window.App = (function () {
             });
             setTimeout(() => {
                 menuContainer.style.scrollSnapType = '';
-                sortedCards.forEach(card => {
-                    card.style.transition = '';
-                    card.style.transform = '';
-                });
+                sortedCards.forEach(card => { card.style.transition = ''; card.style.transform = ''; });
             }, 450);
         }
     }
-
     applyReorder(false);
-    if (localStorage.getItem('pose_news_seen') === '1') {
-    const banner = document.querySelector('.whats-new');
-    if (banner) banner.style.display = 'none';
-}
     setTimeout(() => {
         menuContainer.scrollLeft = 0;
         if (typeof targetScroll !== 'undefined') targetScroll = 0;
     }, 50);
 
-    return { startExercise, backToMenu };
+    // Стартовая категория
+    setCategory('exercise');
+
+    return { startExercise, backToMenu, setCategory };
 })();
