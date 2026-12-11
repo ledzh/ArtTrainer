@@ -245,6 +245,7 @@ body {
 .exercise-status {
     font-size: 0.85rem;
     color: var(--text-muted);
+    padding-top: 5px;
 }
 
 .level-badge {

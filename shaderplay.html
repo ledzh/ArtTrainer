@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShaderPlay — GLSL ES 3.00 / WGSL онлайн-редактор шейдеров</title>
+<meta name="description" content="Онлайн-редактор шейдеров GLSL ES 3.00 и WGSL с живым превью: WebGL 2 и WebGPU, подсветка синтаксиса, примеры, счётчик FPS.">
+<link rel="canonical" href="https://shaderplay.ru/">
+<meta name="theme-color" content="#1e1f24">
+<style>
+  :root {
+    --code-fs: 13px;
+    --code-lh: 1.55;
+    --bar-min-h: 34px;
+    --bar-pad-y: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: #1e1f24;
+    color: #dcdfe4;
+    font: 14px/1.5 "SF Mono", "Cascadia Code", Consolas, monospace;
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+    background: #26272d; border-bottom: 1px solid #33343c; flex-shrink: 0; flex-wrap: wrap;
+  }
+  header .logo {
+    font-weight: bold; letter-spacing: .5px;
+    background: linear-gradient(90deg, #7c5cff, #ff5c9d);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header .spacer { flex: 1; }
+  header button, header select {
+    background: #33343c; color: #dcdfe4; border: 1px solid #45464f; border-radius: 6px;
+    padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12px;
+  }
+  header button:hover:not(:disabled), header select:hover { background: #3e3f49; }
+  header button:disabled { opacity: .5; cursor: not-allowed; }
+  header button:focus-visible, header select:focus-visible,
+  #code:focus-visible, #fontSize:focus-visible, #wrapToggle:focus-visible { outline: 2px solid #7c5cff; outline-offset: 2px; }
+  .fs-slider { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8b8d98; user-select: none; }
+  .fs-slider input[type="range"] { width: 92px; accent-color: #7c5cff; cursor: pointer; background: transparent; }
+  .fs-slider .fs-val { min-width: 2.2em; text-align: right; color: #dcdfe4; font-variant-numeric: tabular-nums; }
+  .wrap-toggle {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8b8d98;
+    user-select: none; cursor: pointer; padding: 4px 8px; border: 1px solid #33343c;
+    border-radius: 6px; background: #26272d;
+  }
+  .wrap-toggle:hover { background: #2e2f36; }
+  .wrap-toggle input { accent-color: #7c5cff; cursor: pointer; margin: 0; }
+  main { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  #editorPane { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid #33343c; }
+  #codeWrap { position: relative; flex: 1; overflow: hidden; display: flex; background: #1a1b20; min-height: 0; }
+  #gutter {
+    padding: 12px 8px 12px 14px; text-align: right; color: #575863; user-select: none;
+    white-space: pre; overflow: hidden; font-family: monospace; font-size: var(--code-fs);
+    line-height: var(--code-lh); border-right: 1px solid #2a2b31; flex-shrink: 0;
+  }
+  #scrollWrap { position: relative; flex: 1; overflow: hidden; min-height: 0; }
+  #highlight, #code {
+    position: absolute; inset: 0; padding: 12px 14px; font-family: monospace;
+    font-size: var(--code-fs); line-height: var(--code-lh); overflow: auto; tab-size: 4;
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  }
+  body.no-wrap #highlight, body.no-wrap #code { white-space: pre; overflow-wrap: normal; word-break: normal; }
+  #highlight { pointer-events: none; color: #dcdfe4; }
+  #code { background: transparent; border: none; outline: none; resize: none; color: transparent; caret-color: #fff; }
+  #code::selection { background: rgba(124,92,255,.35); }
+  #measure {
+    position: absolute; top: -99999px; left: -99999px; visibility: hidden; pointer-events: none;
+    font-family: monospace; font-size: var(--code-fs); line-height: var(--code-lh);
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; tab-size: 4;
+  }
+  .kw { color: #c792ea; }
+  .type { color: #82aaff; }
+  .num { color: #f78c6c; }
+  .fn { color: #7fdbca; }
+  .cm { color: #5c6370; font-style: italic; }
+  .pre { color: #e5c07b; }
+  #status, #fps {
+    flex-shrink: 0; padding: var(--bar-pad-y) 14px; font-size: 12px; line-height: 18px;
+    min-height: var(--bar-min-h); background: #26272d; border-top: 1px solid #33343c;
+    display: flex; align-items: center; color: #dcdfe4;
+  }
+  #status { white-space: pre-wrap; max-height: 120px; overflow: auto; align-items: flex-start; word-break: break-word; }
+  #status.ok { color: #7fd28f; }
+  #status.err { color: #ff7a7a; }
+  #fps { color: #8b8d98; }
+  #previewPane { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  #glcanvas {
+    flex: 1; width: 100%; display: block; min-height: 0; background-color: #1a1b20;
+    background-image:
+      linear-gradient(45deg, #26272d 25%, transparent 25%),
+      linear-gradient(-45deg, #26272d 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #26272d 75%),
+      linear-gradient(-45deg, transparent 75%, #26272d 75%);
+    background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  }
+  .err-badge { display: inline-block; padding: 2px 10px; border-radius: 10px; background: #5c2430; color: #ff9aa2; font-size: 11px; margin-left: 8px; }
+  .noscript-info { padding: 16px; background: #26272d; color: #dcdfe4; border-top: 1px solid #33343c; font-size: 13px; }
+  .noscript-info h2 { font-size: 15px; margin-bottom: 8px; }
+  .noscript-info ul { padding-left: 20px; }
+  @media (max-width: 800px) {
+    main { flex-direction: column; }
+    #editorPane { flex: 1; border-right: none; border-bottom: 1px solid #33343c; }
+    #previewPane { flex: 1; }
+    .fs-slider input[type="range"] { width: 64px; }
+  }
+  /* Модальное окно справки */
+  #helpModal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7);
+    z-index: 100; align-items: center; justify-content: center; padding: 20px;
+  }
+  #helpModal.open { display: flex; }
+  #helpContent {
+    background: #26272d; border: 1px solid #45464f; border-radius: 10px;
+    max-width: 720px; width: 100%; max-height: 80vh; overflow: auto; padding: 24px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  }
+  #helpContent h2 { font-size: 17px; margin-bottom: 12px; color: #7c5cff; }
+  #helpContent h3 { font-size: 14px; margin: 16px 0 8px; color: #dcdfe4; }
+  #helpContent table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px; }
+  #helpContent th, #helpContent td { border: 1px solid #33343c; padding: 6px 8px; text-align: left; vertical-align: top; }
+  #helpContent th { background: #2e2f36; color: #8b8d98; font-weight: normal; }
+  #helpContent code { background: #1a1b20; padding: 1px 5px; border-radius: 3px; color: #7fdbca; }
+  #helpContent .closeBtn { float: right; background: none; border: none; color: #8b8d98; font-size: 20px; cursor: pointer; line-height: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 class="sr-only">ShaderPlay — онлайн-редактор GLSL ES 3.00 и WGSL шейдеров</h1>
+  <span class="logo" aria-hidden="true" style="display:none;">✦ ShaderPlay</span>
+  <span id="badge" aria-hidden="true"></span>
+  <span class="spacer"></span>
+
+  <select id="langSelect" aria-label="Язык шейдера">
+    <option value="glsl">GLSL ES 3.00</option>
+    <option value="wgsl">WGSL</option>
+  </select>
+
+  <label class="wrap-toggle" title="Переносить длинные строки кода">
+    <input type="checkbox" id="wrapToggle" checked>
+    <span>Перенос</span>
+  </label>
+
+  <label class="fs-slider" title="Размер шрифта редактора">
+    <span aria-hidden="true">A</span>
+    <input type="range" id="fontSize" min="10" max="22" value="13" step="1" aria-label="Размер шрифта редактора кода">
+    <span class="fs-val" id="fontSizeVal">13</span>
+  </label>
+
+  <button id="btnHelp" type="button" title="Справка по переменным">Справка</button>
+  <button id="btnReset" type="button" title="Вернуть исходный шейдер">Сбросить</button>
+  <button id="btnRandom" type="button" title="Случайный пример">Пример ✨</button>
+</header>
+
+<main>
+  <section id="editorPane" aria-label="Редактор шейдерного кода">
+    <div id="codeWrap">
+      <div id="gutter" aria-hidden="true"></div>
+      <div id="scrollWrap">
+        <pre id="highlight" aria-hidden="true"></pre>
+        <textarea id="code" spellcheck="false" autocomplete="off"
+          aria-label="Код шейдера" aria-describedby="status"></textarea>
+      </div>
+    </div>
+    <div id="status" class="ok" role="status" aria-live="polite">✓ шейдер скомпилирован</div>
+  </section>
+
+  <section id="previewPane" aria-label="Превью шейдера">
+    <canvas id="glcanvas" aria-label="Результат выполнения шейдера в реальном времени">
+      Ваш браузер не поддерживает canvas.
+    </canvas>
+    <div id="fps" aria-hidden="true">– fps</div>
+  </section>
+</main>
+
+<div id="measure" aria-hidden="true"></div>
+
+<!-- Модальное окно справки -->
+<div id="helpModal">
+  <div id="helpContent">
+    <button class="closeBtn" id="closeHelp" aria-label="Закрыть справку">×</button>
+    <h2>Именование переменных в шейдерах</h2>
+    <p>Оба рендерера автоматически передают в шейдер три униформы: время, разрешение и позицию мыши. Используйте приведённые ниже имена.</p>
+
+    <h3>GLSL ES 3.00 (WebGL 2)</h3>
+    <table>
+      <tr><th>Назначение</th><th>Объявление / доступ</th></tr>
+      <tr><td>Время с запуска, сек</td><td><code>uniform float u_time;</code></td></tr>
+      <tr><td>Размер канваса, пикс</td><td><code>uniform vec2 u_resolution;</code></td></tr>
+      <tr><td>Позиция мыши, пикс</td><td><code>uniform vec2 u_mouse;</code> (0,0 — левый нижний угол)</td></tr>
+      <tr><td>Цвет фрагмента</td><td><code>out vec4 fragColor;</code><br>запись: <code>fragColor = vec4(r,g,b,a);</code></td></tr>
+      <tr><td>Координаты фрагмента</td><td><code>gl_FragCoord.xy</code></td></tr>
+    </table>
+
+    <h3>WGSL (WebGPU)</h3>
+    <p>Униформы упакованы в структуру <code>Uniforms</code>, доступную через <code>u</code>.</p>
+    <table>
+      <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+      <tr><td><code>u.time</code></td><td><code>f32</code></td><td>Время с запуска, секунды</td></tr>
+      <tr><td><code>u.resolution</code></td><td><code>vec2&lt;f32&gt;</code></td><td>Размер канваса в пикселях</td></tr>
+      <tr><td><code>u.mouse</code></td><td><code>vec2&lt;f32&gt;</code></td><td>Позиция мыши в пикселях (0,0 — левый нижний угол)</td></tr>
+      <tr><td>Цвет фрагмента</td><td><code>vec4&lt;f32&gt;</code></td><td>Возврат из <code>@fragment fn fs_main(...)</code></td></tr>
+      <tr><td>Координаты фрагмента</td><td><code>@builtin(position) pos: vec4&lt;f32&gt;</code></td><td>Параметр фрагментной функции</td></tr>
+    </table>
+    <p>Пример объявления структуры (уже включён в шаблон):</p>
+    <pre style="background:#1a1b20;padding:10px;border-radius:6px;font-size:12px;overflow:auto;"><code>struct Uniforms {
+  resolution: vec2&lt;f32&gt;,
+  mouse: vec2&lt;f32&gt;,
+  time: f32,
+  _pad: f32,
+}
+@group(0) @binding(0) var&lt;uniform&gt; u: Uniforms;</code></pre>
+    <p style="margin-top:8px;color:#8b8d98;font-size:12px;">Вершинный шейдер для полноэкранного треугольника встроен в приложение и не показывается в редакторе — вы пишете только фрагментную часть.</p>
+  </div>
+</div>
+
+<noscript>
+  <div class="noscript-info">
+    <h2>ShaderPlay — онлайн-редактор шейдеров</h2>
+    <p>Для работы редактора и живого превью нужен JavaScript и поддержка WebGL 2 или WebGPU.</p>
+  </div>
+</noscript>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================= примеры GLSL ================= */
+  const DEFAULT_GLSL = `#version 300 es
+// Поменяйте цвет — превью обновится само!
+precision highp float;
+
+uniform float u_time;
+uniform vec2  u_resolution;
+uniform vec2  u_mouse;
+
+out vec4 fragColor;
+
+void main() {
+    vec2 uv = gl_FragCoord.xy / u_resolution;
+
+    vec3 col = vec3(0.20, 0.35 + 0.10 * sin(u_time), 0.55);
+    col += 0.15 * sin(uv.xyx * 6.0 + u_time);
+
+    vec2 m = u_mouse / u_resolution;
+    float d = length(uv - m);
+    col += 0.35 * exp(-d * 6.0);
+
+    fragColor = vec4(col, 1.0);
+}`;
+
+  const TRANSPARENT_GLSL = `#version 300 es
+// Прозрачный круг, следующий за мышью.
+precision highp float;
+uniform float u_time;
+uniform vec2  u_resolution;
+uniform vec2  u_mouse;
+out vec4 fragColor;
+
+void main() {
+    vec2 uv = gl_FragCoord.xy / u_resolution;
+    vec2 m  = u_mouse / u_resolution;
+    vec2 d = uv - m;
+    d.x *= u_resolution.x / u_resolution.y;
+    float r = length(d);
+    float radius = 0.28 + 0.04 * sin(u_time * 2.0);
+    float alpha  = smoothstep(radius, radius - 0.02, r);
+    vec3 col = 0.5 + 0.5 * cos(u_time + vec3(0.0, 2.0, 4.0));
+    fragColor = vec4(col, alpha);
+}`;
+
+  const EXAMPLES_GLSL = [DEFAULT_GLSL, TRANSPARENT_GLSL,
+`#version 300 es
+precision highp float;
+uniform float u_time;
+uniform vec2  u_resolution;
+out vec4 fragColor;
+void main() {
+    vec2 uv = gl_FragCoord.xy / u_resolution;
+    float v = sin(uv.x*8.0 + u_time) + sin(uv.y*7.0 - u_time*1.3)
+            + sin((uv.x+uv.y)*6.0 + u_time*0.7);
+    vec3 col = 0.5 + 0.5*cos(v*1.2 + vec3(0.0, 2.1, 4.2));
+    fragColor = vec4(col, 1.0);
+}`,
+`#version 300 es
+precision highp float;
+uniform float u_time;
+uniform vec2  u_resolution;
+out vec4 fragColor;
+void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5*u_resolution) / u_resolution.y;
+    float r = length(uv) + 0.08*sin(10.0*length(uv) - u_time*2.0);
+    vec3 col = mix(vec3(0.05,0.08,0.15), vec3(0.9,0.5,0.3),
+                   smoothstep(0.6, 0.0, r));
+    fragColor = vec4(col, 1.0);
+}`];
+
+  /* ================= примеры WGSL ================= */
+  const DEFAULT_WGSL = `// Поменяйте цвет — превью обновится само!
+struct Uniforms {
+  resolution: vec2<f32>,
+  mouse: vec2<f32>,
+  time: f32,
+  _pad: f32,
+}
+@group(0) @binding(0) var<uniform> u: Uniforms;
+
+@fragment
+fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+  let uv = pos.xy / u.resolution;
+
+  var col = vec3<f32>(0.20, 0.35 + 0.10 * sin(u.time), 0.55);
+  col += 0.15 * sin(vec3<f32>(uv.x, uv.y, uv.x) * 6.0 + u.time);
+
+  let m = u.mouse / u.resolution;
+  let d = length(uv - m);
+  col += 0.35 * exp(-d * 6.0);
+
+  return vec4<f32>(col, 1.0);
+}`;
+
+  const TRANSPARENT_WGSL = `// Прозрачный круг, следующий за мышью.
+struct Uniforms {
+  resolution: vec2<f32>,
+  mouse: vec2<f32>,
+  time: f32,
+  _pad: f32,
+}
+@group(0) @binding(0) var<uniform> u: Uniforms;
+
+@fragment
+fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+  let uv = pos.xy / u.resolution;
+  let m = u.mouse / u.resolution;
+
+  var d = uv - m;
+  d.x = d.x * (u.resolution.x / u.resolution.y);
+  let r = length(d);
+
+  let radius = 0.28 + 0.04 * sin(u.time * 2.0);
+  let alpha = smoothstep(radius, radius - 0.02, r);
+
+  let col = 0.5 + 0.5 * cos(u.time + vec3<f32>(0.0, 2.0, 4.0));
+
+  return vec4<f32>(col, alpha);
+}`;
+
+  const EXAMPLES_WGSL = [DEFAULT_WGSL, TRANSPARENT_WGSL,
+`// Плазма
+struct Uniforms { resolution: vec2<f32>, mouse: vec2<f32>, time: f32, _pad: f32 }
+@group(0) @binding(0) var<uniform> u: Uniforms;
+
+@fragment
+fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+  let uv = pos.xy / u.resolution;
+  let v = sin(uv.x*8.0 + u.time) + sin(uv.y*7.0 - u.time*1.3)
+        + sin((uv.x+uv.y)*6.0 + u.time*0.7);
+  let col = 0.5 + 0.5*cos(v*1.2 + vec3<f32>(0.0, 2.1, 4.2));
+  return vec4<f32>(col, 1.0);
+}`,
+`// Кольца
+struct Uniforms { resolution: vec2<f32>, mouse: vec2<f32>, time: f32, _pad: f32 }
+@group(0) @binding(0) var<uniform> u: Uniforms;
+
+@fragment
+fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+  let uv = (pos.xy - 0.5*u.resolution) / u.resolution.y;
+  let r = length(uv) + 0.08*sin(10.0*length(uv) - u.time*2.0);
+  let col = mix(vec3<f32>(0.05,0.08,0.15), vec3<f32>(0.9,0.5,0.3),
+                smoothstep(0.6, 0.0, r));
+  return vec4<f32>(col, 1.0);
+}`];
+
+  /* ================= UI ================= */
+  let canvas = document.getElementById('glcanvas');
+  const codeEl = document.getElementById('code');
+  const hlEl = document.getElementById('highlight');
+  const gutter = document.getElementById('gutter');
+  const statusEl = document.getElementById('status');
+  const badge = document.getElementById('badge');
+  const fpsEl = document.getElementById('fps');
+  const fsEl = document.getElementById('fontSize');
+  const fsValEl = document.getElementById('fontSizeVal');
+  const wrapEl = document.getElementById('wrapToggle');
+  const measureEl = document.getElementById('measure');
+  const langSelect = document.getElementById('langSelect');
+  const helpModal = document.getElementById('helpModal');
+
+  let currentLang = 'glsl'; // 'glsl' | 'wgsl'
+
+  /* ================= шрифт / перенос ================= */
+  function applyFontSize(px) {
+    const v = Math.max(10, Math.min(22, px | 0));
+    document.documentElement.style.setProperty('--code-fs', v + 'px');
+    if (fsValEl) fsValEl.textContent = String(v);
+    if (fsEl) fsEl.value = String(v);
+    refresh();
+  }
+  fsEl.addEventListener('input', () => applyFontSize(+fsEl.value));
+
+  function applyWrap(on) {
+    document.body.classList.toggle('no-wrap', !on);
+    refresh();
+  }
+  wrapEl.addEventListener('change', () => applyWrap(wrapEl.checked));
+
+  /* ================= подсветка GLSL ================= */
+  const GLSL_KW = new Set(['uniform','attribute','varying','void','if','else','for','while','do','return','break','continue','switch','case','default','precision','highp','mediump','lowp','in','out','inout','const','struct','discard','layout','centroid','flat','smooth','noperspective','invariant','patch','sample','subroutine','buffer','shared','coherent','volatile','restrict','readonly','writeonly']);
+  const GLSL_TYPES = new Set(['void','bool','int','uint','float','double','vec2','vec3','vec4','ivec2','ivec3','ivec4','uvec2','uvec3','uvec4','bvec2','bvec3','bvec4','dvec2','dvec3','dvec4','mat2','mat3','mat4','mat2x2','mat2x3','mat2x4','mat3x2','mat3x3','mat3x4','mat4x2','mat4x3','mat4x4','sampler2D','sampler3D','samplerCube','sampler2DArray','sampler2DShadow','samplerCubeShadow','sampler2DArrayShadow','isampler2D','isampler3D','isamplerCube','isampler2DArray','usampler2D','usampler3D','usamplerCube','usampler2DArray']);
+  const GLSL_VARS = new Set(['gl_FragColor','gl_FragCoord','gl_Position','gl_PointSize','gl_FragDepth','gl_PointCoord','gl_FrontFacing','gl_VertexID','gl_InstanceID']);
+  const GLSL_FNS = new Set(['radians','degrees','sin','cos','tan','asin','acos','atan','sinh','cosh','tanh','asinh','acosh','atanh','pow','exp','log','exp2','log2','sqrt','inversesqrt','abs','sign','floor','ceil','trunc','round','roundEven','fract','mod','modf','min','max','clamp','mix','step','smoothstep','isnan','isinf','floatBitsToInt','intBitsToFloat','floatBitsToUint','uintBitsToFloat','packSnorm2x16','unpackSnorm2x16','packUnorm2x16','unpackUnorm2x16','length','distance','dot','cross','normalize','faceforward','reflect','refract','matrixCompMult','outerProduct','transpose','determinant','inverse','lessThan','lessThanEqual','greaterThan','greaterThanEqual','equal','notEqual','any','all','not','texture','textureProj','textureLod','textureOffset','texelFetch','texelFetchOffset','textureProjOffset','textureLodOffset','textureProjLod','textureGrad','textureGradOffset','textureProjGrad','textureProjGradOffset','textureSize','dFdx','dFdy','fwidth']);
+
+  /* ================= подсветка WGSL ================= */
+  const WGSL_KW = new Set(['let','var','const','fn','struct','return','if','else','for','while','loop','break','continue','discard','switch','case','default','true','false','override','enable','requires','alias','continuing','diagnostic']);
+  const WGSL_TYPES = new Set(['f32','i32','u32','bool','vec2','vec3','vec4','vec2f','vec3f','vec4f','vec2i','vec3i','vec4i','vec2u','vec3u','vec4u','mat2x2','mat2x3','mat2x4','mat3x2','mat3x3','mat3x4','mat4x2','mat4x3','mat4x4','array','ptr','atomic','sampler','sampler_comparison','texture_2d','texture_2d_array','texture_cube','texture_cube_array','texture_3d','texture_multisampled_2d','texture_depth_2d','texture_depth_2d_array','texture_depth_cube','texture_depth_cube_array','texture_depth_multisampled_2d','texture_storage_2d','texture_storage_2d_array','texture_storage_3d']);
+  const WGSL_FNS = new Set(['abs','acos','all','any','asin','atan','atan2','ceil','clamp','cos','cosh','cross','distance','dot','exp','exp2','faceForward','floor','fma','fract','frexp','inverseSqrt','ldexp','length','log','log2','max','min','mix','modf','normalize','pow','reflect','refract','round','saturate','sign','sin','sinh','smoothstep','sqrt','step','tan','tanh','transpose','trunc','textureSample','textureSampleBias','textureSampleLevel','textureSampleGrad','textureSampleCompare','textureLoad','textureStore','textureDimensions','textureNumLayers','textureNumLevels','textureNumSamples','dpdx','dpdy','fwidth','select']);
+
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+  function highlightGLSL(src) {
+    let out = '', i = 0, n = src.length;
+    while (i < n) {
+      const c = src[i];
+      if (c === '/' && src[i + 1] === '/') {
+        let j = src.indexOf('\n', i); if (j < 0) j = n;
+        out += '<span class="cm">' + esc(src.slice(i, j)) + '</span>'; i = j; continue;
+      }
+      if (c === '/' && src[i + 1] === '*') {
+        let j = src.indexOf('*/', i + 2); j = j < 0 ? n : j + 2;
+        out += '<span class="cm">' + esc(src.slice(i, j)) + '</span>'; i = j; continue;
+      }
+      if (c === '#') {
+        let lineStart = i; while (lineStart > 0 && src[lineStart - 1] !== '\n') lineStart--;
+        let onlyWs = true;
+        for (let k = lineStart; k < i; k++) { if (src[k] !== ' ' && src[k] !== '\t') { onlyWs = false; break; } }
+        if (onlyWs) {
+          let j = i; while (j < n && src[j] !== '\n') j++;
+          out += '<span class="pre">' + esc(src.slice(i, j)) + '</span>'; i = j; continue;
+        }
+      }
+      if (c === '"') {
+        let j = i + 1; while (j < n && src[j] !== '"' && src[j] !== '\n') j++;
+        out += '<span class="pre">' + esc(src.slice(i, j + 1)) + '</span>'; i = j + 1; continue;
+      }
+      if (/[0-9.]/.test(c) && (i === 0 || !/[\w.]/.test(src[i - 1]))) {
+        let j = i; while (j < n && /[0-9.eExX]/.test(src[j])) j++;
+        if (j > i) { out += '<span class="num">' + esc(src.slice(i, j)) + '</span>'; i = j; continue; }
+      }
+      if (/[A-Za-z_]/.test(c)) {
+        let j = i; while (j < n && /[\w]/.test(src[j])) j++;
+        const w = src.slice(i, j); const after = src.slice(j); const isCall = /^\s*\(/.test(after);
+        let cls = null;
+        if (GLSL_VARS.has(w)) cls = 'fn';
+        else if (GLSL_KW.has(w)) cls = 'kw';
+        else if (GLSL_TYPES.has(w)) cls = 'type';
+        else if (GLSL_FNS.has(w) && isCall) cls = 'fn';
+        out += cls ? '<span class="' + cls + '">' + esc(w) + '</span>' : esc(w);
+        i = j; continue;
+      }
+      out += esc(c); i++;
+    }
+    return out + '\n';
+  }
+
+  function highlightWGSL(src) {
+    let out = '', i = 0, n = src.length;
+    while (i < n) {
+      const c = src[i];
+      if (c === '/' && src[i + 1] === '/') {
+        let j = src.indexOf('\n', i); if (j < 0) j = n;
+        out += '<span class="cm">' + esc(src.slice(i, j)) + '</span>'; i = j; continue;
+      }
+      if (c === '/' && src[i + 1] === '*') {
+        let j = src.indexOf('*/', i + 2); j = j < 0 ? n : j + 2;
+        out += '<span class="cm">' + esc(src.slice(i, j)) + '</span>'; i = j; continue;
+      }
+      if (c === '@') {
+        let j = i + 1; while (j < n && /[\w]/.test(src[j])) j++;
+        const w = src.slice(i, j);
+        out += '<span class="kw">' + esc(w) + '</span>'; i = j; continue;
+      }
+      if (/[0-9.]/.test(c) && (i === 0 || !/[\w.]/.test(src[i - 1]))) {
+        let j = i; while (j < n && /[0-9.eExX]/.test(src[j])) j++;
+        if (j > i) { out += '<span class="num">' + esc(src.slice(i, j)) + '</span>'; i = j; continue; }
+      }
+      if (/[A-Za-z_]/.test(c)) {
+        let j = i; while (j < n && /[\w]/.test(src[j])) j++;
+        const w = src.slice(i, j); const after = src.slice(j); const isCall = /^\s*\(/.test(after);
+        let cls = null;
+        if (WGSL_KW.has(w)) cls = 'kw';
+        else if (WGSL_TYPES.has(w)) cls = 'type';
+        else if (WGSL_FNS.has(w) && isCall) cls = 'fn';
+        out += cls ? '<span class="' + cls + '">' + esc(w) + '</span>' : esc(w);
+        i = j; continue;
+      }
+      out += esc(c); i++;
+    }
+    return out + '\n';
+  }
+
+  /* ================= измерение строк ================= */
+  function measureLineRows(lines) {
+    const wrapped = !document.body.classList.contains('no-wrap');
+    measureEl.style.whiteSpace = wrapped ? 'pre-wrap' : 'pre';
+    const cs = getComputedStyle(codeEl);
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+    const avail = Math.max(1, codeEl.clientWidth - padL - padR);
+    measureEl.style.width = avail + 'px';
+    measureEl.innerHTML = lines.map(l => '<div>' + (esc(l) || '&nbsp;') + '</div>').join('');
+    const lineHeight = parseFloat(cs.lineHeight) || 16;
+    const rows = new Array(measureEl.children.length);
+    for (let i = 0; i < measureEl.children.length; i++) {
+      const h = measureEl.children[i].getBoundingClientRect().height;
+      rows[i] = Math.max(1, Math.round(h / lineHeight));
+    }
+    return rows;
+  }
+
+  /* ================= редактор ================= */
+  function refresh() {
+    const v = codeEl.value;
+    hlEl.innerHTML = currentLang === 'glsl' ? highlightGLSL(v) : highlightWGSL(v);
+    const lines = v.split('\n');
+    const rows = measureLineRows(lines);
+    let g = '';
+    for (let i = 0; i < lines.length; i++) {
+      g += (i + 1) + '\n';
+      for (let r = 1; r < rows[i]; r++) g += '\n';
+    }
+    if (g.endsWith('\n')) g = g.slice(0, -1);
+    gutter.textContent = g;
+  }
+
+  function setStatus(ok, msg) {
+    statusEl.className = ok ? 'ok' : 'err';
+    statusEl.textContent = msg;
+    badge.innerHTML = ok
+      ? '<span class="err-badge" style="background:#284033;color:#7fd28f;">✓ ok</span>'
+      : '<span class="err-badge">⚠ ошибка</span>';
+  }
+
+  /* ================= пересоздание canvas ================= */
+  // Ключевой момент: нельзя использовать один и тот же <canvas> для WebGL2 и WebGPU.
+  // Поэтому перед сменой рендерера мы полностью заменяем элемент.
+  function recreateCanvas() {
+    const oldCanvas = canvas;
+    const parent = oldCanvas.parentNode;
+    const newCanvas = document.createElement('canvas');
+    newCanvas.id = 'glcanvas';
+    newCanvas.setAttribute('aria-label', 'Результат выполнения шейдера в реальном времени');
+    newCanvas.textContent = 'Ваш браузер не поддерживает canvas.';
+    parent.replaceChild(newCanvas, oldCanvas);
+    canvas = newCanvas;
+    canvas.addEventListener('pointermove', onPointerMove);
+
+    // Сбрасываем ссылки на контексты — они принадлежат удалённому элементу
+    gl = null;
+    program = null;
+    buf = null;
+    u_resolution = u_time = u_mouse = null;
+    gpuDevice = null;
+    gpuContext = null;
+    gpuPipeline = null;
+    gpuUniformBuffer = null;
+    gpuBindGroup = null;
+    gpuReady = false;
+  }
+
+  /* ================= ввод мыши ================= */
+  const mouse = { x: 0.5, y: 0.5 };
+  function onPointerMove(e) {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = (e.clientX - r.left) / r.width;
+    mouse.y = 1 - (e.clientY - r.top) / r.height;
+  }
+  canvas.addEventListener('pointermove', onPointerMove);
+
+  function resizeCanvas() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const cw = Math.max(1, Math.round(w * dpr));
+    const ch = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+  }
+
+  /* ================= GLSL / WebGL 2 рендерер ================= */
+  let gl = null;
+  let program = null, buf = null;
+  let u_resolution = null, u_time = null, u_mouse = null;
+
+  const VERT_GLSL = `#version 300 es
+layout(location = 0) in vec2 a_pos;
+void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+`;
+
+  function initGL() {
+    gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false });
+    if (!gl) {
+      setStatus(false, 'WebGL 2 недоступен. Обновите браузер или включите аппаратное ускорение.');
+      return false;
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    return true;
+  }
+
+  function compileGLSLShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(s);
+      gl.deleteShader(s);
+      throw new Error(log || 'Ошибка компиляции шейдера');
+    }
+    return s;
+  }
+
+  function buildGLSL(src) {
+    const vs = compileGLSLShader(gl.VERTEX_SHADER, VERT_GLSL);
+    let fs;
+    try { fs = compileGLSLShader(gl.FRAGMENT_SHADER, src); }
+    catch (e) { gl.deleteShader(vs); throw e; }
+
+    const p = gl.createProgram();
+    gl.attachShader(p, vs); gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    gl.deleteShader(vs); gl.deleteShader(fs);
+
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      const log = gl.getProgramInfoLog(p);
+      gl.deleteProgram(p);
+      throw new Error(log || 'Ошибка линковки программы');
+    }
+    if (program) gl.deleteProgram(program);
+    program = p;
+
+    u_resolution = gl.getUniformLocation(p, 'u_resolution');
+    u_time = gl.getUniformLocation(p, 'u_time');
+    u_mouse = gl.getUniformLocation(p, 'u_mouse');
+
+    if (!buf) {
+      buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    }
+    const loc = gl.getAttribLocation(p, 'a_pos');
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  }
+
+  function tryCompileGLSL() {
+    if (!gl) return;
+    try {
+      buildGLSL(codeEl.value);
+      setStatus(true, '✓ шейдер GLSL скомпилирован (WebGL 2)');
+    } catch (e) {
+      setStatus(false, e.message);
+    }
+  }
+
+  /* ================= WGSL / WebGPU рендерер ================= */
+  let gpuDevice = null, gpuContext = null, gpuPipeline = null, gpuUniformBuffer = null, gpuBindGroup = null;
+  let gpuFormat = null;
+  let gpuReady = false;
+
+  const VERT_WGSL = `
+@vertex
+fn vs_main(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
+  var pos = array<vec2<f32>, 3>(
+    vec2<f32>(-1.0, -1.0),
+    vec2<f32>( 3.0, -1.0),
+    vec2<f32>(-1.0,  3.0)
+  );
+  return vec4<f32>(pos[vi], 0.0, 1.0);
+}
+`;
+
+  async function initWebGPU() {
+    if (!navigator.gpu) {
+      setStatus(false, 'WebGPU не поддерживается. Используйте Chrome/Edge 113+ или включите флаг WebGPU.');
+      return false;
+    }
+    let adapter;
+    try {
+      adapter = await navigator.gpu.requestAdapter();
+    } catch (e) {
+      setStatus(false, 'Ошибка запроса GPU-адаптера: ' + (e.message || e));
+      return false;
+    }
+    if (!adapter) {
+      setStatus(false, 'Не удалось получить GPU-адаптер. Проверьте аппаратное ускорение в браузере.');
+      return false;
+    }
+    try {
+      gpuDevice = await adapter.requestDevice();
+    } catch (e) {
+      setStatus(false, 'Ошибка создания GPU-устройства: ' + (e.message || e));
+      return false;
+    }
+
+    gpuContext = canvas.getContext('webgpu');
+    if (!gpuContext) {
+      setStatus(false, 'Не удалось получить WebGPU-контекст canvas.');
+      return false;
+    }
+    gpuFormat = navigator.gpu.getPreferredCanvasFormat();
+    gpuContext.configure({ device: gpuDevice, format: gpuFormat, alphaMode: 'premultiplied' });
+
+    // Буфер униформ: resolution(2) + mouse(2) + time(1) + padding(3) = 8 float = 32 байта
+    gpuUniformBuffer = gpuDevice.createBuffer({
+      size: 32,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+
+    gpuReady = true;
+    return true;
+  }
+
+  function buildWGSL(fragmentSrc) {
+    if (!gpuReady) return;
+    const fullSrc = VERT_WGSL + '\n' + fragmentSrc;
+    const shaderModule = gpuDevice.createShaderModule({ code: fullSrc });
+
+    const pipeline = gpuDevice.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: shaderModule, entryPoint: 'vs_main' },
+      fragment: {
+        module: shaderModule,
+        entryPoint: 'fs_main',
+        targets: [{ format: gpuFormat }]
+      },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    const bindGroup = gpuDevice.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: gpuUniformBuffer } }]
+    });
+
+    gpuPipeline = pipeline;
+    gpuBindGroup = bindGroup;
+  }
+
+  async function tryCompileWGSL() {
+    if (!gpuReady) {
+      const ok = await initWebGPU();
+      if (!ok) return;
+    }
+    try {
+      buildWGSL(codeEl.value);
+      setStatus(true, '✓ шейдер WGSL скомпилирован (WebGPU)');
+    } catch (e) {
+      setStatus(false, (e.message || String(e)));
+    }
+  }
+
+  /* ================= переключение языка ================= */
+  async function setLanguage(lang) {
+    currentLang = lang;
+    langSelect.value = lang;
+
+    // Пересоздаём canvas, чтобы избежать конфликта контекстов WebGL2 / WebGPU
+    recreateCanvas();
+
+    if (lang === 'glsl') {
+      codeEl.value = DEFAULT_GLSL;
+      refresh();
+      if (!initGL()) return;
+      tryCompileGLSL();
+    } else {
+      codeEl.value = DEFAULT_WGSL;
+      refresh();
+      await tryCompileWGSL();
+    }
+  }
+
+  
+    /* ================= главный цикл ================= */
+  let frames = 0, fpsT = performance.now();
+  let paused = false;
+  let rafId = null;
+
+  function masterLoop(t) {
+    rafId = null;
+    if (paused) return;
+
+    if (currentLang === 'glsl') {
+      if (gl && canvas) {
+        resizeCanvas();
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        if (program) {
+          gl.useProgram(program);
+          if (u_resolution) gl.uniform2f(u_resolution, canvas.width, canvas.height);
+          if (u_time) gl.uniform1f(u_time, t * 0.001);
+          if (u_mouse) gl.uniform2f(u_mouse, mouse.x * canvas.width, mouse.y * canvas.height);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+      }
+    } else {
+      if (gpuReady && canvas) {
+        resizeCanvas();
+        const w = canvas.width, h = canvas.height;
+         const data = new Float32Array([w, h, mouse.x * w, (1.0 - mouse.y) * h, t * 0.001, 0, 0, 0]);
+        gpuDevice.queue.writeBuffer(gpuUniformBuffer, 0, data);
+
+        const encoder = gpuDevice.createCommandEncoder();
+        const pass = encoder.beginRenderPass({
+          colorAttachments: [{
+            view: gpuContext.getCurrentTexture().createView(),
+            clearValue: { r: 0, g: 0, b: 0, a: 0 },
+            loadOp: 'clear', storeOp: 'store'
+          }]
+        });
+        if (gpuPipeline && gpuBindGroup) {
+          pass.setPipeline(gpuPipeline);
+          pass.setBindGroup(0, gpuBindGroup);
+          pass.draw(3);
+        }
+        pass.end();
+        gpuDevice.queue.submit([encoder.finish()]);
+      }
+    }
+
+    frames++;
+    const now = performance.now();
+    if (now - fpsT > 500) {
+      fpsEl.textContent = Math.round(frames * 1000 / (now - fpsT)) + ' fps';
+      frames = 0; fpsT = now;
+    }
+    rafId = requestAnimationFrame(masterLoop);
+  }
+
+  function startLoop() {
+    if (rafId == null && !paused) {
+      rafId = requestAnimationFrame(masterLoop);
+    }
+  }
+
+  /* ================= события ================= */
+  codeEl.addEventListener('input', () => {
+    refresh();
+    clearTimeout(tryCompileGLSL.t);
+    clearTimeout(tryCompileWGSL.t);
+    if (currentLang === 'glsl') {
+      tryCompileGLSL.t = setTimeout(tryCompileGLSL, 350);
+    } else {
+      tryCompileWGSL.t = setTimeout(tryCompileWGSL, 350);
+    }
+  });
+
+  codeEl.addEventListener('scroll', () => {
+    hlEl.scrollTop = codeEl.scrollTop;
+    hlEl.scrollLeft = codeEl.scrollLeft;
+    gutter.scrollTop = codeEl.scrollTop;
+  });
+
+  codeEl.addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = codeEl.selectionStart, en = codeEl.selectionEnd;
+      codeEl.value = codeEl.value.slice(0, s) + '    ' + codeEl.value.slice(en);
+      codeEl.selectionStart = codeEl.selectionEnd = s + 4;
+      codeEl.dispatchEvent(new Event('input'));
+    }
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    codeEl.value = currentLang === 'glsl' ? DEFAULT_GLSL : DEFAULT_WGSL;
+    refresh();
+    if (currentLang === 'glsl') tryCompileGLSL(); else tryCompileWGSL();
+  });
+
+  document.getElementById('btnRandom').addEventListener('click', () => {
+    const list = currentLang === 'glsl' ? EXAMPLES_GLSL : EXAMPLES_WGSL;
+    let pick;
+    do { pick = list[Math.floor(Math.random() * list.length)]; }
+    while (list.length > 1 && pick === codeEl.value);
+    codeEl.value = pick;
+    refresh();
+    if (currentLang === 'glsl') tryCompileGLSL(); else tryCompileWGSL();
+  });
+
+  langSelect.addEventListener('change', () => {
+    setLanguage(langSelect.value);
+  });
+
+  document.getElementById('btnHelp').addEventListener('click', () => {
+    helpModal.classList.add('open');
+  });
+  document.getElementById('closeHelp').addEventListener('click', () => {
+    helpModal.classList.remove('open');
+  });
+  helpModal.addEventListener('click', (e) => {
+    if (e.target === helpModal) helpModal.classList.remove('open');
+  });
+
+  let refreshTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(refresh, 120);
+  });
+
+  window.addEventListener('message', (e) => {
+    if (!e.data) return;
+    if (e.data.cmd === 'pause') {
+      paused = true;
+      if (rafId != null) { cancelAnimationFrame(rafId); rafId = null; }
+    } else if (e.data.cmd === 'resume') {
+      paused = false;
+      startLoop();
+    }
+  });
+
+  /* ================= старт ================= */
+  (async function start() {
+    if (!initGL()) {
+      if (navigator.gpu) {
+        await setLanguage('wgsl');
+      }
+    } else {
+      codeEl.value = DEFAULT_GLSL;
+      refresh();
+      tryCompileGLSL();
+    }
+    applyFontSize(+fsEl.value);
+    applyWrap(true);
+    startLoop();
+  })();
+
+})();
+</script>
+</body>
+</html>
