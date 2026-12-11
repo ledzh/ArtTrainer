@@ -35,31 +35,70 @@ window.App = (function () {
         screenLoomisExercise, screenShaderExercise
     ];
 
-    function startExercise(type) {
-        const section = sections[type];
-        if (!section) return;
-        allScreens.forEach(s => s.style.display = 'none');
-        screenMenu.classList.add('hidden');
-        section.el.style.display = 'flex';
-        section.mod().enter();
+
+
+    function stopAllActive() {
+    if (screenPressureExercise.style.display === 'flex' && window.Pressure) window.Pressure.stop();
+    if (screenTemperatureExercise.style.display === 'flex' && window.Temperature) window.Temperature.stop();
+    if (screenBlindExercise.style.display === 'flex' && window.Blind) window.Blind.stop();
+    if (screenPoseExercise.style.display === 'flex' && window.Pose) window.Pose.stop();
+    if (screenLoomisExercise.style.display === 'flex' && window.Loomis) window.Loomis.stop();
+    if (screenShaderExercise.style.display === 'flex' && window.ShaderTool) window.ShaderTool.stop();
+}
+
+function startExercise(type, opts) {
+    const section = sections[type];
+    if (!section) return;
+
+    stopAllActive();
+
+    if (!opts || !opts.skipHash) {
+        const targetHash = '#' + type;
+        if (location.hash !== targetHash) {
+            history.pushState({ type: 'exercise', exercise: type }, '', targetHash);
+        }
     }
 
-    function backToMenu() {
-        if (screenPressureExercise.style.display === 'flex' && window.Pressure) window.Pressure.stop();
-        if (screenTemperatureExercise.style.display === 'flex' && window.Temperature) window.Temperature.stop();
-        if (screenBlindExercise.style.display === 'flex' && window.Blind) window.Blind.stop();
-        if (screenPoseExercise.style.display === 'flex' && window.Pose) window.Pose.stop();
-        if (screenLoomisExercise.style.display === 'flex' && window.Loomis) window.Loomis.stop();
-        if (screenLoomisExercise.style.display === 'flex' && window.Loomis) window.Loomis.stop();
-if (screenShaderExercise.style.display === 'flex' && window.ShaderTool) window.ShaderTool.stop();  // ←
+    allScreens.forEach(s => s.style.display = 'none');
+    screenMenu.classList.add('hidden');
+    section.el.style.display = 'flex';
+    section.mod().enter();
+}
 
-        document.getElementById('dev-panel').classList.add('hidden');
-        document.getElementById('color-dev-panel').classList.add('hidden');
-        document.getElementById('vector-dev-panel').classList.add('hidden');
+function backToMenu(opts) {
+    stopAllActive();
 
-        allScreens.forEach(s => s.style.display = 'none');
-        screenMenu.classList.remove('hidden');
+    document.getElementById('dev-panel').classList.add('hidden');
+    document.getElementById('color-dev-panel').classList.add('hidden');
+    document.getElementById('vector-dev-panel').classList.add('hidden');
+
+    allScreens.forEach(s => s.style.display = 'none');
+    screenMenu.classList.remove('hidden');
+
+    if (!opts || !opts.skipHash) {
+        if (location.hash) {
+            history.pushState({ type: 'menu' }, '', location.pathname + location.search);
+        }
     }
+}
+
+function handleRoute() {
+    const hash = (location.hash || '').replace(/^#/, '');
+    const target = hash && sections[hash] ? hash : null;
+
+    if (target) {
+        startExercise(target, { skipHash: true });
+    } else {
+        // Неизвестный хэш — очищаем его, чтобы не засорять URL
+        if (hash) {
+            history.replaceState({ type: 'menu' }, '', location.pathname + location.search);
+        }
+        backToMenu({ skipHash: true });
+    }
+}
+
+window.addEventListener('popstate', handleRoute);
+window.addEventListener('hashchange', handleRoute);
 
     /* === ПЕРЕКЛЮЧАТЕЛЬ УПРАЖНЕНИЯ / ИНСТРУМЕНТЫ === */
     function setCategory(cat) {
@@ -226,6 +265,7 @@ if (screenShaderExercise.style.display === 'flex' && window.ShaderTool) window.S
 
     // Стартовая категория
     setCategory('exercise');
+    handleRoute();
 
     return { startExercise, backToMenu, setCategory };
 })();
