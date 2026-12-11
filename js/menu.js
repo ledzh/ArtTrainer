@@ -1,7 +1,6 @@
 window.App = (function () {
     'use strict';
 
-    const screenBlendExercise = document.getElementById('screen-blend');
     const screenMenu = document.getElementById('screen-menu');
     const screenExercise = document.getElementById('screen-exercise');
     const screenColorExercise = document.getElementById('screen-color');
@@ -15,25 +14,24 @@ window.App = (function () {
     const screenLoomisExercise = document.getElementById('screen-loomis');
 
     const sections = {
-    line: { el: screenExercise, mod: () => window.Line },
-    color: { el: screenColorExercise, mod: () => window.Color },
-    vector: { el: screenVectorExercise, mod: () => window.Vector },
-    pressure: { el: screenPressureExercise, mod: () => window.Pressure },
-    temperature: { el: screenTemperatureExercise, mod: () => window.Temperature },
-    blind: { el: screenBlindExercise, mod: () => window.Blind },
-    tonal: { el: screenTonalExercise, mod: () => window.Tonal },
-    lightdrag: { el: screenLightDragExercise, mod: () => window.LightDrag },
-    pose: { el: screenPoseExercise, mod: () => window.Pose },
-    loomis: { el: screenLoomisExercise, mod: () => window.Loomis },
-    blend: { el: screenBlendExercise, mod: () => window.Blend }   // ← добавить
-};
+        line: { el: screenExercise, mod: () => window.Line },
+        color: { el: screenColorExercise, mod: () => window.Color },
+        vector: { el: screenVectorExercise, mod: () => window.Vector },
+        pressure: { el: screenPressureExercise, mod: () => window.Pressure },
+        temperature: { el: screenTemperatureExercise, mod: () => window.Temperature },
+        blind: { el: screenBlindExercise, mod: () => window.Blind },
+        tonal: { el: screenTonalExercise, mod: () => window.Tonal },
+        lightdrag: { el: screenLightDragExercise, mod: () => window.LightDrag },
+        pose: { el: screenPoseExercise, mod: () => window.Pose },
+        loomis: { el: screenLoomisExercise, mod: () => window.Loomis }
+    };
 
     const allScreens = [
-    screenExercise, screenColorExercise, screenVectorExercise,
-    screenPressureExercise, screenTemperatureExercise, screenBlindExercise,
-    screenTonalExercise, screenLightDragExercise, screenPoseExercise,
-    screenLoomisExercise, screenBlendExercise   // ← добавить
-];
+        screenExercise, screenColorExercise, screenVectorExercise,
+        screenPressureExercise, screenTemperatureExercise, screenBlindExercise,
+        screenTonalExercise, screenLightDragExercise, screenPoseExercise,
+        screenLoomisExercise
+    ];
 
     function startExercise(type) {
         const section = sections[type];
@@ -50,7 +48,6 @@ window.App = (function () {
         if (screenBlindExercise.style.display === 'flex' && window.Blind) window.Blind.stop();
         if (screenPoseExercise.style.display === 'flex' && window.Pose) window.Pose.stop();
         if (screenLoomisExercise.style.display === 'flex' && window.Loomis) window.Loomis.stop();
-        if (screenBlendExercise.style.display === 'flex' && window.Blend) window.Blend.stop();
 
         document.getElementById('dev-panel').classList.add('hidden');
         document.getElementById('color-dev-panel').classList.add('hidden');
@@ -107,16 +104,13 @@ window.App = (function () {
         if (screenVectorExercise.style.display === 'flex') window.Vector.resizeVectorCanvas();
         if (screenPressureExercise.style.display === 'flex') window.Pressure.resizeCanvas();
         if (screenPoseExercise.style.display === 'flex') window.Pose.resizeCanvas();
-        if (screenBlendExercise.style.display === 'flex') window.Blend.resizeCanvas();
     });
     window.addEventListener('orientationchange', () => setTimeout(() => {
         if (screenExercise.style.display === 'flex') window.Line.resizeCanvas();
         if (screenVectorExercise.style.display === 'flex') window.Vector.resizeVectorCanvas();
         if (screenPressureExercise.style.display === 'flex') window.Pressure.resizeCanvas();
         if (screenPoseExercise.style.display === 'flex') window.Pose.resizeCanvas();
-        if (screenBlendExercise.style.display === 'flex') window.Blend.resizeCanvas();
     }, 200));
-
 
     /* --- Скролл колесиком в меню --- */
     let snapTimeout;
