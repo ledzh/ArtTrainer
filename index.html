@@ -13,7 +13,7 @@
     <link rel="canonical" href="https://drawtrainer.art/">
     <meta name="yandex-verification" content="c99fb7ca40ccc6b2" />
 
-    <!-- Open Graph (как ссылка выглядит в соцсетях и мессенджерах) -->
+    <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Арт‑тренажёр">
     <meta property="og:title" content="Арт‑тренажёр — упражнения для художников: линия, цвет, вектор, слепой контур">
@@ -28,7 +28,6 @@
         content="Линия, цвет, вектор, сила нажатия и слепой контур — бесплатные ежедневные упражнения для художников.">
     <meta name="twitter:image" content="https://drawtrainer.art/og-cover.png">
 
-    <!-- Структурированные данные для расширенного сниппета в поиске -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -39,1614 +38,189 @@
       "operatingSystem": "Web",
       "inLanguage": "ru",
       "description": "Онлайн‑тренажёр для художников: упражнения на линию, чувство цвета, векторные узлы, силу нажатия на перо и слепой контур.",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
-      "featureList": [
-        "Упражнение «Линия»: ровные и уверенные линии от руки",
-        "Упражнение «Цвет»: подбор оттенка по тону, насыщенности и яркости",
-        "Упражнение «Вектор»: работа с перегибом, сглаженными и симметричными узлами",
-        "Упражнение «Сила нажатия»: управление давлением пера",
-        "Упражнение «Температура цвета»: тёплые и холодные оттенки",
-        "Упражнение «Слепой контур»: рисование по памяти"
-      ]
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" }
     }
     </script>
-    <title>Арт‑тренажёр — бесплатные упражнения для художников: линия, цвет, вектор, слепой контур</title>
+    <title>Арт‑тренажёр — бесплатные упражнения для художников</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" href="favicon.png" type="image/x-icon">
+    
     <style>
         /* --- Экран «Сила нажатия» --- */
-        #screen-pressure {
-            display: none;
-            flex-direction: column;
-            height: 100vh;
-            width: 100%;
-        }
-
-        #pressure-playfield {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            flex: 1 1 auto;
-            padding: 0 1rem 0.5rem;
-            gap: 0.5rem;
-            min-height: 0;
-        }
-
-        .pressure-hud {
-            display: flex;
-            gap: 1.5rem;
-            align-items: center;
-            justify-content: flex-end;
-            padding: 0.25rem 0.15rem;
-        }
-
-        .pressure-hud .hud-item {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-            line-height: 1.1;
-        }
-
-        .pressure-hud .hud-label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: rgba(255, 255, 255, 0.45);
-        }
-
-        .pressure-hud .hud-value {
-            display: inline-block;
-            font-size: 1.35rem;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-            color: #c4b5fd;
-        }
-
-        .pressure-hud .hud-speed .hud-value {
-            color: #7dd3fc;
-            transition: color 0.35s ease;
-        }
-
-        .pressure-hud .hud-speed.pulse .hud-value {
-            animation: speedPulse 0.65s ease;
-        }
-
-        .pressure-hud .hud-best .hud-value {
-            color: #ffd93d;
-            font-size: 1.1rem;
-        }
-
-        @keyframes speedPulse {
-            0% {
-                transform: scale(1);
-                color: #7dd3fc;
-                text-shadow: none;
-            }
-
-            18% {
-                transform: scale(1.55);
-                color: #ffd93d;
-                text-shadow: 0 0 18px rgba(255, 217, 61, 0.95), 0 0 36px rgba(255, 217, 61, 0.55);
-            }
-
-            55% {
-                transform: scale(1.18);
-                color: #ffd93d;
-                text-shadow: 0 0 10px rgba(255, 217, 61, 0.45);
-            }
-
-            100% {
-                transform: scale(1);
-                color: #7dd3fc;
-                text-shadow: none;
-            }
-        }
-
-        .pressure-settings {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.5rem 0.85rem;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            font-size: 0.9rem;
-            color: rgba(255, 255, 255, 0.8);
-            flex-wrap: wrap;
-        }
-
-        .pressure-settings label {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            flex: 1 1 180px;
-            min-width: 0;
-        }
-
-        .pressure-settings .btn-reset-game {
-            flex: 0 0 auto;
-        }
-
-        .pressure-settings #pressure-smooth-val {
-            min-width: 2ch;
-            text-align: right;
-            font-variant-numeric: tabular-nums;
-            color: #c4b5fd;
-            font-weight: 600;
-        }
-
-        .pressure-settings input[type="range"] {
-            flex: 1 1 auto;
-            min-width: 100px;
-            accent-color: #7b6cf6;
-            cursor: pointer;
-        }
-
-        .pressure-settings #pressure-sens-val {
-            min-width: 2.5ch;
-            text-align: right;
-            font-variant-numeric: tabular-nums;
-            color: #c4b5fd;
-            font-weight: 600;
-        }
-
-        .pressure-settings .btn-reset-game {
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            background: transparent;
-            color: rgba(255, 255, 255, 0.75);
-            padding: 0.35rem 0.85rem;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            cursor: pointer;
-            font-family: inherit;
-            transition: background 0.15s ease;
-        }
-
-        .pressure-settings .btn-reset-game:hover {
-            background: rgba(255, 255, 255, 0.06);
-            color: #fff;
-        }
-
-        #pressure-canvas-wrap {
-            position: relative;
-            flex: 1 1 auto;
-            min-height: 260px;
-            border-radius: 14px;
-            overflow: hidden;
-            background: #1a1a24;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-        }
-
-        #pressureCanvas {
-            display: block;
-            touch-action: none;
-            cursor: crosshair;
-        }
-
-        .speed-up-flash {
-            position: absolute;
-            left: 50%;
-            top: 42%;
-            transform: translate(-50%, -50%);
-            font-size: 2.2rem;
-            font-weight: 800;
-            letter-spacing: 0.02em;
-            color: #ffd93d;
-            text-shadow: 0 0 22px rgba(255, 217, 61, 0.9), 0 0 44px rgba(255, 217, 61, 0.4);
-            pointer-events: none;
-            opacity: 0;
-            z-index: 5;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        .speed-up-flash.show {
-            animation: speedFlash 0.9s ease-out forwards;
-        }
-
-        @keyframes speedFlash {
-            0% {
-                opacity: 0;
-                transform: translate(-50%, 0) scale(0.4);
-            }
-
-            18% {
-                opacity: 1;
-                transform: translate(-50%, -6px) scale(1.35);
-            }
-
-            55% {
-                opacity: 1;
-                transform: translate(-50%, -22px) scale(1.1);
-            }
-
-            100% {
-                opacity: 0;
-                transform: translate(-50%, -66px) scale(1);
-            }
-        }
-
-        .pressure-hint {
-            text-align: center;
-            font-size: 0.85rem;
-            color: rgba(255, 255, 255, 0.55);
-            padding: 0.15rem 0.5rem 0.4rem;
-            user-select: none;
-            min-height: 1.4em;
-        }
-
-        #pressure-modal-start,
-        #pressure-modal-fail {
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-            z-index: 20;
-            padding: 1rem;
-            text-align: center;
-            touch-action: none;
-            -webkit-touch-callout: none;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        .card-icon.icon-temperature {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .card-icon.icon-temperature svg {
-            width: 70%;
-            /* Уменьшаем до 80%, чтобы сравняться с пером */
-            height: 100%;
-            display: block;
-        }
-
-        #screen-temperature {
-            display: none;
-            flex-direction: column;
-            height: 100vh;
-            height: 100dvh;
-            width: 100%;
-            overflow: hidden;
-        }
-
-        #screen-temperature.hidden {
-            display: none;
-        }
-
-        .temperature-content {
-            position: relative;
-            flex: 1 1 auto;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-            padding: 0.5rem 1rem 1rem;
-            overflow-y: auto;
-        }
-
-        #temperature-game-screen {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-            flex: 1 1 auto;
-        }
-
-        .temperature-hud {
-            display: flex;
-            justify-content: space-between;
-            gap: 1rem;
-            padding: 0.5rem 0.85rem;
-            background: rgba(255, 255, 255, 0.04);
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .temperature-hud-item {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .temperature-hud-label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: rgba(255, 255, 255, 0.45);
-        }
-
-        .temperature-hud-value {
-            font-size: 1.05rem;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-            color: #c4b5fd;
-        }
-
-        .temperature-play-area {
-            flex: 1 1 auto;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 220px;
-            padding: 0.75rem 0;
-        }
-
-        #temperature-color-swatch {
-            width: min(65vw, 260px);
-            height: min(65vw, 260px);
-            border-radius: 16px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-            transition: background 0.3s ease;
-        }
-
-        #temperature-pair-area {
-            display: flex;
-            gap: 1rem;
-            width: 100%;
-            max-width: 500px;
-            justify-content: center;
-        }
-
-        .temperature-pair-swatch {
-            flex: 1 1 0;
-            aspect-ratio: 1 / 1;
-            max-width: 200px;
-            border-radius: 16px;
-            border: 3px solid transparent;
-            cursor: pointer;
-            font-family: inherit;
-            transition: border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-            padding: 0;
-        }
-
-        .temperature-pair-swatch:hover:not(:disabled) {
-            border-color: rgba(196, 181, 253, 0.55);
-            transform: scale(1.02);
-        }
-
-        .temperature-pair-swatch:disabled {
-            cursor: default;
-            pointer-events: none;
-        }
-
-        .temperature-pair-swatch.correct {
-            border-color: #6bcf7f;
-            box-shadow: 0 0 0 3px rgba(107, 207, 127, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
-        }
-
-        .temperature-pair-swatch.incorrect {
-            border-color: #f05e5e;
-            box-shadow: 0 0 0 3px rgba(240, 94, 94, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
-        }
-
-        .temperature-controls {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-            padding: 0.75rem 0.85rem;
-            background: rgba(255, 255, 255, 0.04);
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .temperature-slider-labels {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.55);
-        }
-
-        #temperature-slider {
-            width: 100%;
-            height: 26px;
-            accent-color: #7b6cf6;
-            cursor: pointer;
-        }
-
-        #temperature-slider:disabled {
-            cursor: default;
-            opacity: 0.6;
-        }
-
-        .temperature-slider-value {
-            display: flex;
-            justify-content: center;
-        }
-
-        .temperature-slider-value span {
-            font-size: 1.3rem;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-            color: #c4b5fd;
-            min-width: 3ch;
-            text-align: center;
-        }
-
-        #temperature-check-btn {
-            align-self: center;
-        }
-
-        #temperature-check-btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
-        .temperature-pair-instruction {
-            text-align: center;
-            font-size: 0.9rem;
-            color: rgba(255, 255, 255, 0.65);
-            padding: 0.25rem 0;
-        }
-
-        .temperature-feedback {
-            min-height: 3em;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 0.25rem;
-            padding: 0.5rem 0.75rem;
-            border-radius: 10px;
-            font-size: 0.9rem;
-            text-align: center;
-            transition: background 0.2s ease;
-        }
-
-        .temperature-feedback.ok {
-            background: rgba(107, 207, 127, 0.12);
-            color: #8ee89f;
-        }
-
-        .temperature-feedback.warn {
-            background: rgba(255, 200, 60, 0.12);
-            color: #ffd93d;
-        }
-
-        .temperature-feedback.err {
-            background: rgba(240, 94, 94, 0.12);
-            color: #f08080;
-        }
-
-        .temperature-feedback .temperature-feedback-main {
-            font-weight: 600;
-            font-size: 1rem;
-        }
-
-        .temperature-feedback .temperature-feedback-detail {
-            font-size: 0.85rem;
-            opacity: 0.85;
-        }
-
-        .temperature-modal {
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 20;
-            padding: 1rem;
-            text-align: center;
-            touch-action: none;
-        }
-
-        .temperature-tip {
-            font-size: 0.8rem;
-            color: rgba(255, 255, 255, 0.45);
-            text-align: center;
-            padding: 0 0.5rem;
-            margin-top: -0.25rem;
-            line-height: 1.35;
-        }
+        #screen-pressure { display: none; flex-direction: column; height: 100vh; width: 100%; }
+        #pressure-playfield { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; padding: 0 1rem 0.5rem; gap: 0.5rem; min-height: 0; }
+        .pressure-hud { display: flex; gap: 1.5rem; align-items: center; justify-content: flex-end; padding: 0.25rem 0.15rem; }
+        .pressure-hud .hud-item { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+        .pressure-hud .hud-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.45); }
+        .pressure-hud .hud-value { display: inline-block; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #c4b5fd; }
+        .pressure-hud .hud-speed .hud-value { color: #7dd3fc; transition: color 0.35s ease; }
+        .pressure-hud .hud-speed.pulse .hud-value { animation: speedPulse 0.65s ease; }
+        .pressure-hud .hud-best .hud-value { color: #ffd93d; font-size: 1.1rem; }
+        @keyframes speedPulse { 0% { transform: scale(1); color: #7dd3fc; text-shadow: none; } 18% { transform: scale(1.55); color: #ffd93d; text-shadow: 0 0 18px rgba(255, 217, 61, 0.95), 0 0 36px rgba(255, 217, 61, 0.55); } 55% { transform: scale(1.18); color: #ffd93d; text-shadow: 0 0 10px rgba(255, 217, 61, 0.45); } 100% { transform: scale(1); color: #7dd3fc; text-shadow: none; } }
+        .pressure-settings { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.85rem; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); font-size: 0.9rem; color: rgba(255, 255, 255, 0.8); flex-wrap: wrap; }
+        .pressure-settings label { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 180px; min-width: 0; }
+        .pressure-settings .btn-reset-game { flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, 0.12); background: transparent; color: rgba(255, 255, 255, 0.75); padding: 0.35rem 0.85rem; border-radius: 8px; font-size: 0.85rem; cursor: pointer; font-family: inherit; transition: background 0.15s ease; }
+        .pressure-settings .btn-reset-game:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+        .pressure-settings input[type="range"] { flex: 1 1 auto; min-width: 100px; accent-color: #7b6cf6; cursor: pointer; }
+        #pressure-canvas-wrap { position: relative; flex: 1 1 auto; min-height: 260px; border-radius: 14px; overflow: hidden; background: #1a1a24; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+        #pressureCanvas { display: block; touch-action: none; cursor: crosshair; }
+        .speed-up-flash { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 2.2rem; font-weight: 800; color: #ffd93d; text-shadow: 0 0 22px rgba(255, 217, 61, 0.9), 0 0 44px rgba(255, 217, 61, 0.4); pointer-events: none; opacity: 0; z-index: 5; user-select: none; }
+        .speed-up-flash.show { animation: speedFlash 0.9s ease-out forwards; }
+        @keyframes speedFlash { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.4); } 18% { opacity: 1; transform: translate(-50%, -6px) scale(1.35); } 55% { opacity: 1; transform: translate(-50%, -22px) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -66px) scale(1); } }
+        .pressure-hint { text-align: center; font-size: 0.85rem; color: rgba(255, 255, 255, 0.55); padding: 0.15rem 0.5rem 0.4rem; min-height: 1.4em; }
+        #pressure-modal-start, #pressure-modal-fail { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; flex-direction: column; z-index: 20; padding: 1rem; text-align: center; }
+
+        /* --- Экран «Температура» --- */
+        .card-icon.icon-temperature { display: flex; align-items: center; justify-content: center; }
+        .card-icon.icon-temperature svg { width: 70%; height: 100%; display: block; }
+        #screen-temperature { display: none; flex-direction: column; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; }
+        .temperature-content { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0.5rem 1rem 1rem; overflow-y: auto; }
+        #temperature-game-screen { display: flex; flex-direction: column; gap: 1rem; flex: 1 1 auto; }
+        .temperature-hud { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0.85rem; background: rgba(255, 255, 255, 0.04); border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06); }
+        .temperature-hud-item { display: flex; flex-direction: column; }
+        .temperature-hud-label { font-size: 0.7rem; text-transform: uppercase; color: rgba(255, 255, 255, 0.45); }
+        .temperature-hud-value { font-size: 1.05rem; font-weight: 600; color: #c4b5fd; }
+        .temperature-play-area { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 220px; padding: 0.75rem 0; }
+        #temperature-color-swatch { width: min(65vw, 260px); height: min(65vw, 260px); border-radius: 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); transition: background 0.3s ease; }
+        #temperature-pair-area { display: flex; gap: 1rem; width: 100%; max-width: 500px; justify-content: center; }
+        .temperature-pair-swatch { flex: 1 1 0; aspect-ratio: 1 / 1; max-width: 200px; border-radius: 16px; border: 3px solid transparent; cursor: pointer; transition: border-color 0.15s ease, transform 0.1s ease; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); padding: 0; }
+        .temperature-pair-swatch:hover:not(:disabled) { border-color: rgba(196, 181, 253, 0.55); transform: scale(1.02); }
+        .temperature-pair-swatch.correct { border-color: #6bcf7f; }
+        .temperature-pair-swatch.incorrect { border-color: #f05e5e; }
+        .temperature-controls { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 0.85rem; background: rgba(255, 255, 255, 0.04); border-radius: 10px; }
+        .temperature-slider-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: rgba(255, 255, 255, 0.55); }
+        #temperature-slider { width: 100%; height: 26px; accent-color: #7b6cf6; cursor: pointer; }
+        .temperature-feedback { min-height: 3em; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem; border-radius: 10px; font-size: 0.9rem; }
+        .temperature-feedback.ok { background: rgba(107, 207, 127, 0.12); color: #8ee89f; }
+        .temperature-feedback.warn { background: rgba(255, 200, 60, 0.12); color: #ffd93d; }
+        .temperature-feedback.err { background: rgba(240, 94, 94, 0.12); color: #f08080; }
+        .temperature-modal { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 1rem; text-align: center; }
+        .temperature-tip { font-size: 0.8rem; color: rgba(255, 255, 255, 0.45); text-align: center; padding: 0 0.5rem; margin-top: -0.25rem; }
 
         /* --- Экран «Силуэт позы» --- */
-        #screen-pose {
-            display: none;
-            flex-direction: column;
-            height: 100vh;
-            height: 100dvh;
-            width: 100%;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .pose-content {
-            flex: 1 1 auto;
-            display: flex;
-            flex-direction: column;
-            gap: 0.6rem;
-            padding: 0.25rem 1rem 1rem;
-            min-height: 0;
-        }
-
-        .pose-status-bar {
-            display: flex;
-            justify-content: center;
-            padding: 0.35rem 0;
-        }
-
-        .pose-status {
-            font-size: 0.85rem;
-            color: rgba(255, 255, 255, 0.55);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            text-align: center;
-        }
-
-        .pose-status.ready {
-            color: #7dd3fc;
-        }
-
-        .pose-status.error {
-            color: #f08080;
-        }
-
-        .pose-status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: currentColor;
-            flex-shrink: 0;
-        }
-
-        .pose-status.loading .pose-status-dot {
-            animation: posePulse 1.1s ease-in-out infinite;
-        }
-
-        .pose-status.loading .pose-status-text {
-            animation: poseBreathe 1.6s ease-in-out infinite;
-        }
-
-        @keyframes posePulse {
-
-            0%,
-            100% {
-                transform: scale(1);
-                opacity: 1
-            }
-
-            50% {
-                transform: scale(1.6);
-                opacity: 0.5
-            }
-        }
-
-        @keyframes poseBreathe {
-
-            0%,
-            100% {
-                opacity: 0.55
-            }
-
-            50% {
-                opacity: 1
-            }
-        }
-
-        .pose-workspace {
-            flex: 1 1 auto;
-            display: flex;
-            gap: 1rem;
-            min-height: 0;
-        }
-
-        .pose-panel {
-            flex: 1 1 0;
-            display: flex;
-            flex-direction: column;
-            gap: 0.35rem;
-            min-width: 0;
-            min-height: 0;
-        }
-
-        .pose-panel-title {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: rgba(255, 255, 255, 0.5);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0 0.15rem;
-        }
-
-        .pose-zoom-badge {
-            font-size: 0.7rem;
-            color: rgba(255, 255, 255, 0.35);
-            text-transform: none;
-            letter-spacing: 0;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .pose-viewport {
-            flex: 1 1 auto;
-            position: relative;
-            overflow: hidden;
-            background: #1a1a24;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 10px;
-            min-height: 0;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
-        }
-
-        .pose-viewport-inner {
-            position: absolute;
-            top: 0;
-            left: 0;
-            transform-origin: 0 0;
-            will-change: transform;
-            line-height: 0;
-            display: none;
-        }
-
-        .pose-viewport.loaded .pose-viewport-inner {
-            display: block;
-        }
-
-        #pose-ref-canvas {
-            background: #0f0f0f;
-        }
-
-        #pose-draw-canvas {
-            background: #fff;
-            cursor: crosshair;
-            touch-action: none;
-        }
-
-        #pose-overlay-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            pointer-events: none;
-            display: none;
-        }
-
-        #pose-overlay-canvas.show {
-            display: block;
-        }
-
-        .pose-placeholder {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: rgba(255, 255, 255, 0.4);
-            font-size: 0.85rem;
-            pointer-events: none;
-            text-align: center;
-            padding: 1rem;
-        }
-
-        .pose-viewport.loaded .pose-placeholder {
-            display: none;
-        }
-
-        .pose-content.pan-mode .pose-viewport {
-            cursor: grab;
-        }
-
-        .pose-content.pan-mode.panning .pose-viewport {
-            cursor: grabbing;
-        }
-
-        .pose-content.pan-mode #pose-draw-canvas {
-            cursor: grab;
-        }
-
-        .pose-content.pan-mode.panning #pose-draw-canvas {
-            cursor: grabbing;
-        }
-
-        .pose-toggles {
-            display: flex;
-            gap: 1rem;
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.55);
-            padding: 0 0.15rem;
-        }
-
-        .pose-toggles label {
-            display: flex;
-            gap: 0.25rem;
-            align-items: center;
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .pose-toolbar {
-            display: flex;
-            gap: 0.5rem;
-            align-items: center;
-            flex-wrap: wrap;
-            padding: 0.5rem 0.75rem;
-            background: rgba(255, 255, 255, 0.04);
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .pose-toolbar button,
-        .pose-toolbar label.btn {
-            background: rgba(255, 255, 255, 0.06);
-            color: rgba(255, 255, 255, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            padding: 0.4rem 0.85rem;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-family: inherit;
-            transition: background 0.15s;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-        }
-
-        .pose-toolbar button:hover,
-        .pose-toolbar label.btn:hover {
-            background: rgba(255, 255, 255, 0.1);
-        }
-
-        .pose-toolbar button.active {
-            background: #7b6cf6;
-            border-color: #7b6cf6;
-            color: #fff;
-        }
-
-        .pose-toolbar button:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-
-        #pose-file-input {
-            display: none;
-        }
-
-        .pose-size-wrap {
-            display: flex;
-            gap: 0.4rem;
-            align-items: center;
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.55);
-        }
-
-        .pose-size-wrap input[type="range"] {
-            width: 80px;
-            accent-color: #7b6cf6;
-        }
-
-        .pose-size-wrap span {
-            color: #c4b5fd;
-            min-width: 1.5rem;
-            text-align: right;
-            font-variant-numeric: tabular-nums;
-            font-weight: 600;
-        }
-
-        .pose-hint-inline {
-            margin-left: auto;
-        }
-
-        .pose-toolbar-actions {
-            margin-left: auto;
-            display: flex;
-            gap: 0.5rem;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .pose-hint-inline kbd {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 4px;
-            padding: 1px 5px;
-            font-family: ui-monospace, monospace;
-            font-size: 0.7rem;
-            color: rgba(255, 255, 255, 0.7);
-        }
-
-        /* Модалка результатов */
-        .pose-modal {
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 30;
-            padding: 1rem;
-        }
-
-        .pose-modal.hidden {
-            display: none !important;
-        }
-
-        .pose-modal-card {
-            position: relative;
-            background: #1f1f2b;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 14px;
-            max-width: 520px;
-            width: 100%;
-            max-height: 90vh;
-            overflow-y: auto;
-            padding: 1.5rem 1.5rem 1.25rem;
-            color: #eee;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-        }
-
-        .pose-modal-close {
-            position: absolute;
-            top: 0.35rem;
-            right: 0.6rem;
-            background: none;
-            border: none;
-            color: rgba(255, 255, 255, 0.55);
-            font-size: 1.5rem;
-            cursor: pointer;
-            line-height: 1;
-            padding: 0.25rem 0.5rem;
-            font-family: inherit;
-        }
-
-        .pose-modal-close:hover {
-            color: #fff;
-        }
-
-        .pose-result-score-row {
-            display: flex;
-            align-items: baseline;
-            gap: 0.75rem;
-            margin-bottom: 1rem;
-            flex-wrap: wrap;
-        }
-
-        .pose-result-score {
-            font-size: 2.5rem;
-            font-weight: 800;
-            line-height: 1;
-        }
-
-        .pose-result-label {
-            font-size: 0.85rem;
-            color: rgba(255, 255, 255, 0.5);
-        }
-
-        .pose-result-verdict {
-            font-size: 0.95rem;
-            font-weight: 500;
-        }
-
-        .pose-metrics {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-            gap: 0.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .pose-metric {
-            background: rgba(255, 255, 255, 0.04);
-            border-radius: 8px;
-            padding: 0.5rem 0.75rem;
-        }
-
-        .pose-metric-label {
-            font-size: 0.65rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: rgba(255, 255, 255, 0.45);
-            margin-bottom: 0.25rem;
-        }
-
-        .pose-metric-val {
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: #c4b5fd;
-        }
-
-        .pose-feedback {
-            font-size: 0.85rem;
-            line-height: 1.55;
-            color: rgba(255, 255, 255, 0.75);
-        }
-
-        .pose-feedback ul {
-            margin: 0.4rem 0 0;
-            padding-left: 1.25rem;
-        }
-
-        .pose-feedback strong {
-            color: #fff;
-        }
-
-        .pose-legend {
-            display: flex;
-            gap: 1rem;
-            margin-top: 0.75rem;
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.6);
-            flex-wrap: wrap;
-        }
-
-        .pose-legend span {
-            display: flex;
-            align-items: center;
-            gap: 0.35rem;
-        }
-
-        .pose-legend i {
-            width: 12px;
-            height: 12px;
-            border-radius: 3px;
-            display: inline-block;
-        }
-
-        @media (max-width: 720px) {
-            .pose-workspace {
-                flex-direction: column;
-            }
-
-            .pose-hint-inline {
-                display: none;
-            }
-
-            .pose-toolbar-actions {
-                margin-left: 0;
-                width: 100%;
-            }
-        }
+        #screen-pose { display: none; flex-direction: column; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; position: relative; }
+        .pose-content { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.25rem 1rem 1rem; min-height: 0; }
+        .pose-status-bar { display: flex; justify-content: center; padding: 0.35rem 0; }
+        .pose-status { font-size: 0.85rem; color: rgba(255, 255, 255, 0.55); display: flex; align-items: center; gap: 0.5rem; text-align: center; }
+        .pose-status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+        .pose-workspace { flex: 1 1 auto; display: flex; gap: 1rem; min-height: 0; }
+        .pose-panel { flex: 1 1 0; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; min-height: 0; }
+        .pose-panel-title { font-size: 0.75rem; text-transform: uppercase; color: rgba(255, 255, 255, 0.5); display: flex; justify-content: space-between; padding: 0 0.15rem; }
+        .pose-viewport { flex: 1 1 auto; position: relative; overflow: hidden; background: #1a1a24; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; min-height: 0; }
+        .pose-viewport-inner { position: absolute; top: 0; left: 0; transform-origin: 0 0; line-height: 0; display: none; }
+        .pose-viewport.loaded .pose-viewport-inner { display: block; }
+        #pose-ref-canvas { background: #0f0f0f; }
+        #pose-draw-canvas { background: #fff; cursor: crosshair; touch-action: none; }
+        #pose-overlay-canvas { position: absolute; top: 0; left: 0; pointer-events: none; display: none; }
+        #pose-overlay-canvas.show { display: block; }
+        .pose-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.4); font-size: 0.85rem; }
+        .pose-viewport.loaded .pose-placeholder { display: none; }
+        .pose-toggles { display: flex; gap: 1rem; font-size: 0.75rem; color: rgba(255, 255, 255, 0.55); padding: 0 0.15rem; }
+        .pose-toolbar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; padding: 0.5rem 0.75rem; background: rgba(255, 255, 255, 0.04); border-radius: 10px; }
+        .pose-toolbar button, .pose-toolbar label.btn { background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); padding: 0.4rem 0.85rem; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+        .pose-toolbar button.active { background: #7b6cf6; color: #fff; }
+        .pose-size-wrap { display: flex; gap: 0.4rem; align-items: center; font-size: 0.75rem; color: rgba(255, 255, 255, 0.55); }
+        .pose-toolbar-actions { margin-left: auto; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .pose-modal { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 1rem; }
+        .pose-modal.hidden { display: none !important; }
+        .pose-modal-card { position: relative; background: #1f1f2b; border-radius: 14px; max-width: 520px; width: 100%; padding: 1.5rem; color: #eee; }
 
         /* === Переключатель Упражнения / Инструменты === */
-        .category-bar {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            padding: 12px 24px 8px;
-            display: flex;
-            justify-content: flex-start;
-            background: linear-gradient(180deg, rgba(23, 23, 31, 0.98) 40%, rgba(23, 23, 31, 0.85) 75%, transparent 100%);
-            pointer-events: none;
-        }
-
-        .category-toggle {
-            pointer-events: auto;
-            display: inline-flex;
-            gap: 2px;
-            background: rgba(30, 30, 40, 0.92);
-            border-radius: 10px;
-            padding: 3px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(10px);
-        }
-
-        .cat-btn {
-            padding: 7px 16px;
-            border: none;
-            background: transparent;
-            color: rgba(255, 255, 255, 0.55);
-            font-family: inherit;
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-            border-radius: 7px;
-            transition: all 0.15s;
-            white-space: nowrap;
-        }
-
-        .cat-btn.active {
-            background: #7b6cf6;
-            color: #fff;
-            box-shadow: 0 2px 8px rgba(123, 108, 246, 0.4);
-        }
-
-        .cat-btn:hover:not(.active) {
-            color: #fff;
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        #screen-menu[data-show="exercise"] .menu [data-category="tool"] {
-            display: none;
-        }
-
-        #screen-menu[data-show="tool"] .menu [data-category="exercise"] {
-            display: none;
-        }
-
-        #screen-menu[data-show="tool"] .whats-new {
-            display: none;
-        }
+        .category-bar { position: sticky; top: 0; z-index: 100; padding: 12px 24px 8px; display: flex; justify-content: flex-start; background: linear-gradient(180deg, rgba(23, 23, 31, 0.98) 40%, rgba(23, 23, 31, 0.85) 75%, transparent 100%); pointer-events: none; }
+        .category-toggle { pointer-events: auto; display: inline-flex; gap: 2px; background: rgba(30, 30, 40, 0.92); border-radius: 10px; padding: 3px; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); backdrop-filter: blur(10px); }
+        .cat-btn { padding: 7px 16px; border: none; background: transparent; color: rgba(255, 255, 255, 0.55); font-family: inherit; font-size: 13px; cursor: pointer; border-radius: 7px; transition: all 0.15s; }
+        .cat-btn.active { background: #7b6cf6; color: #fff; }
+        #screen-menu[data-show="exercise"] .menu [data-category="tool"] { display: none; }
+        #screen-menu[data-show="tool"] .menu [data-category="exercise"] { display: none; }
+        #screen-menu[data-show="tool"] .whats-new { display: none; }
 
         /* === Экран Loomis Guide === */
-        #screen-loomis {
-            display: none;
-            flex-direction: column;
-            height: 100vh;
-            height: 100dvh;
-            width: 100%;
-            overflow: hidden;
-            background: #17171f;
-            color: #eee;
-        }
-
-        #screen-loomis .loomis-app-header {
-            padding: 14px 20px;
-            background: #1e1e28;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        #screen-loomis .loomis-app-header h1 {
-            margin: 0;
-            font-size: 17px;
-            font-weight: 700;
-            margin-right: auto;
-        }
-
-        #screen-loomis .loomis-header-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        #screen-loomis .loomis-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 9px 16px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            background: rgba(255, 255, 255, 0.05);
-            color: #ddd;
-            font-size: 13px;
-            font-family: inherit;
-            cursor: pointer;
-            transition: all 0.15s;
-            white-space: nowrap;
-        }
-
-        #screen-loomis .loomis-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
-        }
-
-        #screen-loomis .loomis-btn-primary {
-            background: #7b6cf6;
-            border-color: #7b6cf6;
-            color: #fff;
-        }
-
-        #screen-loomis .loomis-btn-primary:hover {
-            background: #6b5ce6;
-        }
-
-        #screen-loomis .loomis-btn:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-
-        #screen-loomis .loomis-btn input[type="file"] {
-            display: none;
-        }
-
-        #screen-loomis .loomis-status-bar {
-            display: flex;
-            justify-content: center;
-            padding: 10px 16px;
-            background: #191921;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-            min-height: 40px;
-            align-items: center;
-        }
-
-        #screen-loomis .loomis-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            color: #888;
-        }
-
-        #screen-loomis .loomis-status.ready {
-            color: #7dd3fc;
-        }
-
-        #screen-loomis .loomis-status.error {
-            color: #f08080;
-        }
-
-        #screen-loomis .loomis-status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: currentColor;
-            flex-shrink: 0;
-        }
-
-        #screen-loomis .loomis-status.loading .loomis-status-dot {
-            animation: loomis-pulse 1.1s ease-in-out infinite;
-        }
-
-        #screen-loomis .loomis-status.loading .loomis-status-text {
-            animation: loomis-breathe 1.6s ease-in-out infinite;
-        }
-
-        @keyframes loomis-pulse {
-
-            0%,
-            100% {
-                transform: scale(1);
-                opacity: 1
-            }
-
-            50% {
-                transform: scale(1.6);
-                opacity: 0.5
-            }
-        }
-
-        @keyframes loomis-breathe {
-
-            0%,
-            100% {
-                opacity: 0.55
-            }
-
-            50% {
-                opacity: 1
-            }
-        }
-
-        #screen-loomis .loomis-workspace {
-            flex: 1;
-            display: flex;
-            gap: 16px;
-            padding: 16px 24px;
-            max-width: 1600px;
-            margin: 0 auto;
-            width: 100%;
-            min-height: 0;
-        }
-
-        #screen-loomis .loomis-canvas-container {
-            flex: 1;
-            position: relative;
-            background: #1a1a24;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 500px;
-            overflow: hidden;
-        }
-
-        #screen-loomis .loomis-canvas-container canvas {
-            display: block;
-            max-width: 100%;
-            max-height: 100%;
-        }
-
-        #screen-loomis #loomis-overlay-canvas {
-            position: absolute;
-            pointer-events: auto;
-            cursor: grab;
-        }
-
-        #screen-loomis #loomis-overlay-canvas:active {
-            cursor: grabbing;
-        }
-
-        #screen-loomis .loomis-placeholder {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #666;
-            font-size: 14px;
-            text-align: center;
-            padding: 20px;
-            pointer-events: none;
-        }
-
-        #screen-loomis .loomis-placeholder.hidden {
-            display: none;
-        }
-
-        #screen-loomis .loomis-sidebar {
-            width: 320px;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            max-height: calc(100vh - 120px);
-        }
-
-        #screen-loomis .loomis-steps-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            background: #1e1e28;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 12px;
-            padding: 16px;
-            overflow-y: auto;
-            flex-shrink: 0;
-        }
-
-        #screen-loomis .loomis-steps-panel h2 {
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: rgba(255, 255, 255, 0.5);
-            margin: 0;
-        }
-
-        #screen-loomis .loomis-steps-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        #screen-loomis .loomis-step-btn {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            padding: 10px 12px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            background: rgba(255, 255, 255, 0.02);
-            color: #ccc;
-            border-radius: 8px;
-            cursor: pointer;
-            text-align: left;
-            font-family: inherit;
-            font-size: 13px;
-            transition: all 0.15s;
-            position: relative;
-        }
-
-        #screen-loomis .loomis-step-btn:hover:not(:disabled) {
-            background: rgba(255, 255, 255, 0.06);
-            border-color: rgba(196, 181, 253, 0.3);
-        }
-
-        #screen-loomis .loomis-step-btn.active {
-            background: rgba(123, 108, 246, 0.15);
-            border-color: #7b6cf6;
-            color: #fff;
-        }
-
-        #screen-loomis .loomis-step-btn:disabled {
-            opacity: 0.35;
-            cursor: not-allowed;
-        }
-
-        #screen-loomis .loomis-step-num {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: rgba(123, 108, 246, 0.2);
-            color: #c4b5fd;
-            font-size: 11px;
-            font-weight: 700;
-            flex-shrink: 0;
-            margin-top: 1px;
-        }
-
-        #screen-loomis .loomis-step-btn.active .loomis-step-num {
-            background: #7b6cf6;
-            color: #fff;
-        }
-
-        #screen-loomis .loomis-step-content {
-            flex: 1;
-            min-width: 0;
-        }
-
-        #screen-loomis .loomis-step-title {
-            font-weight: 600;
-            margin-bottom: 2px;
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        #screen-loomis .loomis-step-swatch {
-            display: inline-block;
-            width: 10px;
-            height: 10px;
-            border-radius: 2px;
-            flex-shrink: 0;
-        }
-
-        #screen-loomis .loomis-step-desc {
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.5);
-            line-height: 1.35;
-        }
-
-        #screen-loomis .loomis-btn-all {
-            padding: 10px;
-            border: 1px dashed rgba(196, 181, 253, 0.4);
-            background: transparent;
-            color: #c4b5fd;
-            border-radius: 8px;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 13px;
-            transition: all 0.15s;
-        }
-
-        #screen-loomis .loomis-btn-all:hover:not(:disabled) {
-            background: rgba(196, 181, 253, 0.1);
-            border-style: solid;
-        }
-
-        #screen-loomis .loomis-btn-all.active {
-            background: #7b6cf6;
-            border-color: #7b6cf6;
-            color: #fff;
-            border-style: solid;
-        }
-
-        #screen-loomis .loomis-btn-all:disabled {
-            opacity: 0.35;
-            cursor: not-allowed;
-        }
-
-        #screen-loomis .loomis-show-all-controls {
-            display: none;
-            flex-direction: column;
-            gap: 10px;
-            margin-top: 8px;
-            padding-top: 10px;
-            border-top: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        #screen-loomis .loomis-show-all-controls.visible {
-            display: flex;
-        }
-
-        #screen-loomis .loomis-edit-panel {
-            display: none;
-            flex-direction: column;
-            gap: 12px;
-            background: #1e1e28;
-            border: 1px solid rgba(123, 108, 246, 0.4);
-            border-radius: 12px;
-            padding: 16px;
-            flex-shrink: 0;
-            box-shadow: 0 4px 20px rgba(123, 108, 246, 0.1);
-            overflow-y: auto;
-        }
-
-        #screen-loomis .loomis-edit-panel.active {
-            display: flex;
-        }
-
-        #screen-loomis .loomis-edit-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 4px;
-        }
-
-        #screen-loomis .loomis-edit-header h3 {
-            margin: 0;
-            font-size: 13px;
-            color: #c4b5fd;
-        }
-
-        #screen-loomis .loomis-btn-reset-el {
-            background: none;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: rgba(255, 255, 255, 0.6);
-            border-radius: 4px;
-            padding: 2px 8px;
-            font-size: 11px;
-            cursor: pointer;
-        }
-
-        #screen-loomis .loomis-btn-reset-el:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: #fff;
-        }
-
-        #screen-loomis .loomis-control-row {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        #screen-loomis .loomis-control-row label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.6);
-        }
-
-        #screen-loomis .loomis-control-row label span {
-            color: #c4b5fd;
-            font-variant-numeric: tabular-nums;
-        }
-
-        #screen-loomis .loomis-control-row input[type="range"] {
-            width: 100%;
-            accent-color: #7b6cf6;
-            cursor: pointer;
-        }
-
-        #screen-loomis .loomis-btn-toggle {
-            width: 100%;
-            padding: 8px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: #ddd;
-            border-radius: 8px;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 12px;
-            transition: all 0.15s;
-            text-align: center;
-        }
-
-        #screen-loomis .loomis-btn-toggle:hover {
-            background: rgba(255, 255, 255, 0.1);
-        }
-
-        #screen-loomis .loomis-btn-toggle.active {
-            background: #7b6cf6;
-            border-color: #7b6cf6;
-            color: #fff;
-        }
-
-        #screen-loomis .loomis-node-type-info,
-        #screen-loomis .loomis-feature-info {
-            display: none;
-            padding: 8px 10px;
-            background: rgba(123, 108, 246, 0.1);
-            border-radius: 6px;
-            font-size: 12px;
-            color: #c4b5fd;
-            line-height: 1.4;
-        }
-
-        #screen-loomis .loomis-node-type-info.visible,
-        #screen-loomis .loomis-feature-info.visible {
-            display: block;
-        }
-
-        #screen-loomis .loomis-node-type-info kbd {
-            display: inline-block;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 3px;
-            padding: 1px 5px;
-            font-family: ui-monospace, monospace;
-            font-size: 10px;
-            margin: 0 1px;
-            color: #fff;
-        }
-
-        #screen-loomis .loomis-feat-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 2px 0;
-        }
-
-        #screen-loomis .loomis-feat-dot {
-            display: inline-block;
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            margin-right: 6px;
-        }
-
-        #screen-loomis .loomis-jaw-only {
-            display: none;
-        }
-
-        #screen-loomis .loomis-jaw-only.visible {
-            display: flex;
-        }
-
-        #screen-loomis .loomis-point-editable {
-            display: none;
-        }
-
-        #screen-loomis .loomis-point-editable.visible {
-            display: flex;
-        }
-
-        #screen-loomis .loomis-feature-edit {
-            display: none;
-        }
-
-        #screen-loomis .loomis-feature-edit.visible {
-            display: flex;
-        }
-
+        #screen-loomis { display: none; flex-direction: column; height: 100vh; width: 100%; overflow: hidden; background: #17171f; color: #eee; }
+        #screen-loomis .loomis-app-header { padding: 14px 20px; background: #1e1e28; border-bottom: 1px solid rgba(255, 255, 255, 0.06); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        #screen-loomis .loomis-app-header h1 { margin: 0; font-size: 17px; font-weight: 700; margin-right: auto; }
+        #screen-loomis .loomis-header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        #screen-loomis .loomis-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: #ddd; font-size: 13px; cursor: pointer; }
+        #screen-loomis .loomis-btn-primary { background: #7b6cf6; border-color: #7b6cf6; color: #fff; }
+        #screen-loomis .loomis-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        #screen-loomis .loomis-btn input[type="file"] { display: none; }
+        #screen-loomis .loomis-status-bar { display: flex; justify-content: center; padding: 10px 16px; background: #191921; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
+        #screen-loomis .loomis-status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #888; }
+        #screen-loomis .loomis-status.ready { color: #7dd3fc; }
+        #screen-loomis .loomis-status.error { color: #f08080; }
+        #screen-loomis .loomis-status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+        #screen-loomis .loomis-workspace { flex: 1; display: flex; gap: 16px; padding: 16px 24px; max-width: 1600px; margin: 0 auto; width: 100%; min-height: 0; }
+        #screen-loomis .loomis-canvas-container { flex: 1; position: relative; background: #1a1a24; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; display: flex; align-items: center; justify-content: center; min-height: 500px; overflow: hidden; }
+        #screen-loomis .loomis-canvas-container canvas { display: block; max-width: 100%; max-height: 100%; }
+        #screen-loomis #loomis-overlay-canvas { position: absolute; cursor: grab; }
+        #screen-loomis .loomis-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #666; font-size: 14px; pointer-events: none; }
+        #screen-loomis .loomis-placeholder.hidden { display: none; }
+        #screen-loomis .loomis-sidebar { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; max-height: calc(100vh - 120px); min-height: 0; }
+        #screen-loomis .loomis-steps-panel { display: flex; flex-direction: column; gap: 12px; background: #1e1e28; border-radius: 12px; padding: 16px; overflow-y: auto; flex: 0 1 auto; min-height: 100px; }
+        #screen-loomis .loomis-step-btn { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.02); color: #ccc; border-radius: 8px; cursor: pointer; text-align: left; font-size: 13px; }
+        #screen-loomis .loomis-step-btn.active { background: rgba(123, 108, 246, 0.15); border-color: #7b6cf6; color: #fff; }
+        #screen-loomis .loomis-edit-panel { display: none; flex-direction: column; gap: 12px; background: #1e1e28; border: 1px solid rgba(123, 108, 246, 0.4); border-radius: 12px; padding: 16px; flex: 0 1 auto; min-height: 120px; overflow-y: auto; }
+        #screen-loomis .loomis-edit-panel.active { display: flex; }
+        
         @media (max-width: 900px) {
-            #screen-loomis .loomis-workspace {
-                flex-direction: column;
-            }
-
-            #screen-loomis .loomis-sidebar {
-                width: 100%;
-                max-height: none;
-            }
-
-            #screen-loomis .loomis-steps-list {
-                flex-direction: row;
-                overflow-x: auto;
-            }
-
-            #screen-loomis .loomis-step-btn {
-                flex-shrink: 0;
-                min-width: 180px;
-            }
+            #screen-loomis .loomis-workspace { flex-direction: column; overflow-y: auto; }
+            #screen-loomis .loomis-sidebar { width: 100%; max-height: none; }
         }
 
-        @media (max-width: 420px) {
-            .temperature-tip {
-                font-size: 0.75rem;
-            }
+        #screen-menu { position: relative; }
+        #screen-menu > .category-bar { position: absolute; top: 12px; left: 24px; right: auto; width: max-content; padding: 0; background: none; z-index: 100; }
+        @media (max-width: 720px) {
+            #screen-menu > .category-bar { left: 12px; }
+            #screen-menu > .header { padding-top: 64px; }
         }
 
-        /* Переключатель привязан к левому верхнему углу главного меню. */
-#screen-menu {
-    position: relative;
-}
-
-#screen-menu > .category-bar {
-    position: absolute;
-    top: 12px;
-    left: 24px;
-    right: auto;
-    width: max-content;
-    padding: 0;
-    background: none;
-    z-index: 100;
-}
-
-@media (max-width: 720px) {
-    #screen-menu > .category-bar {
-        left: 12px;
-    }
-
-    /* Чтобы кнопки не перекрывали логотип на узком экране. */
-    #screen-menu > .header {
-        padding-top: 64px;
-    }
-}
-
-/* Только Loomis: верхний холст не должен закрывать фотографию фоном. */
-#screen-loomis #loomis-photo-canvas,
-#screen-loomis #loomis-overlay-canvas {
-    background: transparent;
-}
-
-/* Пока видна подсказка «Загрузите фото», оба холста скрыты. */
-#screen-loomis .loomis-canvas-container:has(#loomis-placeholder:not(.hidden)) > canvas {
-    visibility: hidden;
-}
+        /* === Экран «Режимы наложения» === */
+        #screen-blend { display: none; flex-direction: column; height: 100vh; width: 100%; overflow: hidden; }
+        #screen-blend [hidden] { display: none !important; }
+        #screen-blend .blend-layout { flex: 1 1 auto; display: flex; gap: 16px; align-items: flex-start; padding: 16px; min-height: 0; overflow: hidden; }
+        #screen-blend .blend-stage-col { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; align-items: flex-start; min-height: 0; }
+        #screen-blend .blend-stage-wrap { position: relative; display: inline-block; line-height: 0; }
+        #screen-blend #blend-stage { display: block; border-radius: 10px; background: #000; }
+        #screen-blend .blend-divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: rgba(255,255,255,.9); box-shadow: 0 0 10px rgba(0,0,0,.85); pointer-events: none; }
+        #screen-blend .blend-badge { position: absolute; top: 10px; padding: 4px 9px; border-radius: 6px; font-size: 10px; font-weight: 700; letter-spacing: .08em; background: rgba(0,0,0,.62); color: #fff; backdrop-filter: blur(4px); pointer-events: none; }
+        #screen-blend .blend-badge-l { left: 10px; }
+        #screen-blend .blend-badge-r { right: 10px; }
+        #screen-blend .blend-panel { flex: 0 0 306px; width: 306px; background: #1a1a24; border: 1px solid #2a2a38; border-radius: 12px; padding: 14px 16px; max-height: 100%; overflow-y: auto; overflow-x: hidden; }
+        #screen-blend .blend-panel-title { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #8b93a7; margin: 0 0 10px; }
+        #screen-blend .blend-panel-block { margin-bottom: 18px; }
+        #screen-blend .blend-panel-block:last-of-type { margin-bottom: 0; }
+        #screen-blend select, #screen-blend input[type=color] { background: #0f1115; border: 1px solid #333a48; color: #e8ebf2; border-radius: 7px; font-size: 13px; }
+        #screen-blend select { width: 100%; padding: 8px; margin-bottom: 10px; }
+        #screen-blend input[type=color] { width: 62px; height: 32px; padding: 2px; cursor: pointer; }
+        #screen-blend .blend-row2 { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+        #screen-blend .blend-field { display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; color: #8b93a7; text-transform: uppercase; }
+        #screen-blend .blend-color-readout { display: flex; gap: 9px; padding-bottom: 7px; font-size: 11.5px; color: #8b93a7; white-space: nowrap; }
+        #screen-blend .cr-r { color: #ff9b9b; } #screen-blend .cr-g { color: #9be9a8; } #screen-blend .cr-b { color: #9bc4ff; }
+        #screen-blend .blend-slider-row { display: grid; grid-template-columns: 40px 1fr 58px; gap: 10px; align-items: center; margin-bottom: 9px; }
+        #screen-blend .blend-slider-row label { font-weight: 700; font-size: 13px; }
+        #screen-blend input.num { width: 100%; min-width: 0; background: #0f1115; border: 1px solid #333a48; color: #cfd6e6; border-radius: 6px; padding: 4px 5px; font-size: 12.5px; text-align: right; }
+        #screen-blend input[type=range] { width: 100%; height: 26px; background: transparent; cursor: pointer; }
+        #screen-blend input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #262b36; }
+        #screen-blend input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #5b8cff; margin-top: -5px; border: 2px solid #0f1115; }
+        #screen-blend .blend-panel-foot { border-top: 1px solid #262b36; padding-top: 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 10px; }
+        #screen-blend .blend-score { font-size: 11px; color: #8b93a7; text-transform: uppercase; }
+        #screen-blend .blend-score b { font-size: 20px; margin-left: 6px; color: #e8ebf2; }
+        #screen-blend .blend-foot-btns { display: flex; gap: 8px; }
+        #screen-blend .blend-foot-btns .blend-btn { flex: 1; text-align: center; }
+        #screen-blend .blend-btn { display: inline-block; background: #5b8cff; color: #fff; padding: 9px 12px; border-radius: 8px; border: 0; cursor: pointer; font-weight: 600; font-size: 12.5px; text-align: center; transition: background .15s; }
+        #screen-blend .blend-btn:hover { background: #7099ff; }
+        #screen-blend .blend-btn.blend-ghost { background: #262b36; color: #cfd6e6; }
+        #screen-blend .blend-btn.blend-ghost:hover { background: #313846; }
+        #screen-blend .blend-hotkey-hint { font-size: 11px; color: #6b7588; text-align: center; margin-top: 4px; }
+        #screen-blend .blend-solveBtn { width: 100%; margin: 4px 0; }
+        #screen-blend .blend-status { color: #bbc7db; font-size: 12px; }
+        #screen-blend .blend-mode-hint { font-size: 11px; color: #a4b0c6; line-height: 1.4; margin-top: 6px; padding: 8px; background: rgba(91, 140, 255, 0.08); border-left: 2px solid #5b8cff; border-radius: 4px; }
+        #screen-blend #blend-eyedropper { cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        #screen-blend #blend-eyedropper:hover { background: #313846; }
+        
+        @media (max-width: 880px) {
+            #screen-blend .blend-layout { flex-direction: column; }
+            #screen-blend .blend-panel { position: static; width: 100%; flex: 0 0 auto; max-height: none; }
+        }
     </style>
 </head>
 
@@ -1659,18 +233,13 @@
             for (var j = 0; j < document.scripts.length; j++) { if (document.scripts[j].src === r) { return; } }
             k = e.createElement(t), a = e.getElementsByTagName(t)[0], k.async = 1, k.src = r, a.parentNode.insertBefore(k, a)
         })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js?id=114310642', 'ym');
-
         ym(114310642, 'init', { ssr: true, webvisor: true, clickmap: true, ecommerce: "dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce: true, trackLinks: true });
     </script>
-    <noscript>
-        <div><img src="https://mc.yandex.ru/watch/114310642" style="position:absolute; left:-9999px;" alt="" /></div>
-    </noscript>
+    <noscript><div><img src="https://mc.yandex.ru/watch/114310642" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
     <!-- /Yandex.Metrika counter -->
 
-    <!-- Текстовый блок для поисковых систем и пользователей без JavaScript -->
     <noscript>
-        <div
-            style="max-width:640px;margin:2rem auto;padding:1rem 1.5rem;background:rgba(255,255,255,0.05);border-radius:12px;color:#c4b5fd;font-size:0.95rem;">
+        <div style="max-width:640px;margin:2rem auto;padding:1rem 1.5rem;background:rgba(255,255,255,0.05);border-radius:12px;color:#c4b5fd;font-size:0.95rem;">
             <h2>Арт‑тренажёр — упражнения для художников</h2>
             <p>Бесплатный веб‑тренажёр для ежедневной практики рисования. В него входят шесть упражнений:</p>
             <ul>
@@ -1717,8 +286,7 @@
                 <div class="card-icon icon-pressure">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <g transform="rotate(45 12 12)">
-                            <rect x="9" y="2" width="6" height="15" rx="1" fill="url(#pencilGrad)" stroke="#7b6cf6"
-                                stroke-width="1.1" />
+                            <rect x="9" y="2" width="6" height="15" rx="1" fill="url(#pencilGrad)" stroke="#7b6cf6" stroke-width="1.1" />
                             <path d="M9 17 L 15 17 L 12 22 Z" fill="#7b6cf6" />
                             <path d="M10.5 20 L 12 22 L 13.5 20 Z" fill="#fff" opacity="0.85" />
                             <rect x="9" y="2" width="6" height="2" fill="#7b6cf6" opacity="0.35" />
@@ -1729,10 +297,8 @@
                                 <stop offset="100%" stop-color="#7b6cf6" />
                             </linearGradient>
                         </defs>
-                        <path d="M 4.9 20.7 A 1.6 1.6 0 0 1 3.3 19.1" stroke="#7b6cf6" stroke-width="0.9" fill="none"
-                            stroke-linecap="round" opacity="0.95" />
-                        <path d="M 4.9 21.9 A 2.8 2.8 0 0 1 2.1 19.1" stroke="#7b6cf6" stroke-width="0.7" fill="none"
-                            stroke-linecap="round" opacity="0.55" />
+                        <path d="M 4.9 20.7 A 1.6 1.6 0 0 1 3.3 19.1" stroke="#7b6cf6" stroke-width="0.9" fill="none" stroke-linecap="round" opacity="0.95" />
+                        <path d="M 4.9 21.9 A 2.8 2.8 0 0 1 2.1 19.1" stroke="#7b6cf6" stroke-width="0.7" fill="none" stroke-linecap="round" opacity="0.55" />
                     </svg>
                 </div>
                 <div class="card-title">Сила нажатия</div>
@@ -1748,34 +314,21 @@
                                 <stop offset="100%" stop-color="#fc8c70" />
                             </linearGradient>
                         </defs>
-
-                        <!-- Шкала с делениями -->
-                        <line x1="15" y1="6" x2="20" y2="6" stroke="url(#tempGrad)" stroke-width="1.8"
-                            stroke-linecap="round" />
-                        <line x1="15" y1="10" x2="18" y2="10" stroke="url(#tempGrad)" stroke-width="1.8"
-                            stroke-linecap="round" />
-                        <line x1="15" y1="14" x2="20" y2="14" stroke="url(#tempGrad)" stroke-width="1.8"
-                            stroke-linecap="round" />
-                        <line x1="15" y1="18" x2="18" y2="18" stroke="url(#tempGrad)" stroke-width="1.8"
-                            stroke-linecap="round" />
-
-                        <!-- Жидкость внутри (градиент) -->
+                        <line x1="15" y1="6" x2="20" y2="6" stroke="url(#tempGrad)" stroke-width="1.8" stroke-linecap="round" />
+                        <line x1="15" y1="10" x2="18" y2="10" stroke="url(#tempGrad)" stroke-width="1.8" stroke-linecap="round" />
+                        <line x1="15" y1="14" x2="20" y2="14" stroke="url(#tempGrad)" stroke-width="1.8" stroke-linecap="round" />
+                        <line x1="15" y1="18" x2="18" y2="18" stroke="url(#tempGrad)" stroke-width="1.8" stroke-linecap="round" />
                         <path d="M 7 7 L 13 7 L 13 18 A 6 6 0 1 1 7 18 Z" fill="url(#tempGrad)" />
-
-                        <!-- Контур термометра (светло-фиолетовый) -->
-                        <path d="M 7 4 A 3 3 0 0 1 13 4 L 13 18 A 6 6 0 1 1 7 18 Z" fill="none" stroke="#709fd3ff"
-                            stroke-width="1.5" stroke-linejoin="round" />
+                        <path d="M 7 4 A 3 3 0 0 1 13 4 L 13 18 A 6 6 0 1 1 7 18 Z" fill="none" stroke="#709fd3ff" stroke-width="1.5" stroke-linejoin="round" />
                     </svg>
                 </div>
                 <div class="card-title" style="text-align:center">Температура цвета</div>
                 <div class="card-desc">Различайте тёплые и холодные оттенки</div>
             </a>
-
             <a data-category="exercise" href="#" onclick="App.startExercise('blind'); return false;">
                 <div class="card-icon icon-blind">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M12 5C6 5 2 12 2 12C2 12 6 19 12 19C18 19 22 12 22 12C22 12 18 5 12 5Z" fill="none"
-                            stroke="#c4b5fd" stroke-width="2" stroke-linejoin="round" />
+                        <path d="M12 5C6 5 2 12 2 12C2 12 6 19 12 19C18 19 22 12 22 12C22 12 18 5 12 5Z" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linejoin="round" />
                         <circle cx="12" cy="12" r="3" fill="#c4b5fd" />
                         <path d="M4 4 L20 20" stroke="#fc8c70" stroke-width="2.5" stroke-linecap="round" />
                     </svg>
@@ -1783,7 +336,6 @@
                 <div class="card-title">Слепой контур</div>
                 <div class="card-desc">Запоминайте фигуру и рисуйте её по памяти, не видя холста</div>
             </a>
-
             <a data-category="exercise" href="#" onclick="App.startExercise('tonal'); return false;">
                 <div class="card-icon icon-tonal">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -1794,23 +346,19 @@
                                 <stop offset="100%" stop-color="#fff" />
                             </linearGradient>
                         </defs>
-                        <rect x="3" y="3" width="18" height="18" rx="4" fill="url(#tonalGrad)" stroke="#c4b5fd"
-                            stroke-width="1.5" />
+                        <rect x="3" y="3" width="18" height="18" rx="4" fill="url(#tonalGrad)" stroke="#c4b5fd" stroke-width="1.5" />
                         <circle cx="16" cy="8" r="3" fill="#fff" opacity="0.8" />
                     </svg>
                 </div>
                 <div class="card-title">Свет и Тон</div>
                 <div class="card-desc">Угадывайте яркость участка на объёмной фигуре</div>
             </a>
-
             <a data-category="exercise" href="#" onclick="App.startExercise('lightdrag'); return false;">
                 <div class="card-icon icon-lightdrag">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="12" cy="12" r="5" fill="#ffd54f" stroke="#c4b5fd" stroke-width="1.5" />
-                        <path d="M12 2 L12 5 M12 19 L12 22 M2 12 L5 12 M19 12 L22 12" stroke="#c4b5fd"
-                            stroke-width="1.5" stroke-linecap="round" />
-                        <path d="M5.5 5.5 L7.5 7.5 M16.5 16.5 L18.5 18.5 M5.5 18.5 L7.5 16.5 M16.5 7.5 L18.5 5.5"
-                            stroke="#c4b5fd" stroke-width="1.5" stroke-linecap="round" />
+                        <path d="M12 2 L12 5 M12 19 L12 22 M2 12 L5 12 M19 12 L22 12" stroke="#c4b5fd" stroke-width="1.5" stroke-linecap="round" />
+                        <path d="M5.5 5.5 L7.5 7.5 M16.5 16.5 L18.5 18.5 M5.5 18.5 L7.5 16.5 M16.5 7.5 L18.5 5.5" stroke="#c4b5fd" stroke-width="1.5" stroke-linecap="round" />
                     </svg>
                 </div>
                 <div class="card-title">Источник света</div>
@@ -1820,53 +368,45 @@
                 <div class="card-icon icon-pose">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="12" cy="4.5" r="2.2" fill="none" stroke="#c4b5fd" stroke-width="1.6" />
-                        <line x1="12" y1="6.8" x2="12" y2="14" stroke="#c4b5fd" stroke-width="1.6"
-                            stroke-linecap="round" />
-                        <line x1="12" y1="9" x2="7.5" y2="13" stroke="#c4b5fd" stroke-width="1.6"
-                            stroke-linecap="round" />
-                        <line x1="12" y1="9" x2="16.5" y2="13" stroke="#c4b5fd" stroke-width="1.6"
-                            stroke-linecap="round" />
-                        <line x1="12" y1="14" x2="9" y2="20.5" stroke="#c4b5fd" stroke-width="1.6"
-                            stroke-linecap="round" />
-                        <line x1="12" y1="14" x2="15" y2="20.5" stroke="#c4b5fd" stroke-width="1.6"
-                            stroke-linecap="round" />
+                        <line x1="12" y1="6.8" x2="12" y2="14" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" />
+                        <line x1="12" y1="9" x2="7.5" y2="13" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" />
+                        <line x1="12" y1="9" x2="16.5" y2="13" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" />
+                        <line x1="12" y1="14" x2="9" y2="20.5" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" />
+                        <line x1="12" y1="14" x2="15" y2="20.5" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" />
                     </svg>
                 </div>
                 <div class="card-title">Силуэт позы</div>
                 <div class="card-desc">Нарисуйте фигуру человека на основе референса</div>
             </a>
-
             
+            <!-- Карточка Режимы наложения -->
+            <a data-category="exercise" href="#" onclick="App.startExercise('blend'); return false;">
+                <div class="card-icon icon-blend">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <circle cx="9" cy="12" r="5.5" fill="#7b6cf6" opacity="0.85"/>
+                        <circle cx="15" cy="12" r="5.5" fill="#fc8c70" opacity="0.65"/>
+                        <circle cx="9" cy="12" r="5.5" fill="none" stroke="#c4b5fd" stroke-width="1"/>
+                        <circle cx="15" cy="12" r="5.5" fill="none" stroke="#c4b5fd" stroke-width="1"/>
+                    </svg>
+                </div>
+                <div class="card-title">Режимы наложения</div>
+                <div class="card-desc">Подберите режим, цвет и прозрачность, чтобы совпасть с эталоном</div>
+            </a>
 
-            <!-- ДОБАВИТЬ ЭТУ КАРТОЧКУ -->
+            <!-- Карточка Loomis (Инструмент) -->
             <a data-category="tool" href="#" onclick="App.startExercise('loomis'); return false;">
                 <div class="card-icon icon-loomis">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="12" cy="9" r="5.5" fill="none" stroke="#c4b5fd" stroke-width="1.4" />
                         <line x1="12" y1="3.5" x2="12" y2="14.5" stroke="#c4b5fd" stroke-width="1" opacity="0.55" />
                         <line x1="6.5" y1="9" x2="17.5" y2="9" stroke="#c4b5fd" stroke-width="1" opacity="0.55" />
-                        <path d="M 8.5 14 Q 12 20 15.5 14" fill="none" stroke="#c4b5fd" stroke-width="1.4"
-                            stroke-linecap="round" />
+                        <path d="M 8.5 14 Q 12 20 15.5 14" fill="none" stroke="#c4b5fd" stroke-width="1.4" stroke-linecap="round" />
                     </svg>
                 </div>
                 <div class="card-title">Loomis Guide</div>
                 <div class="card-desc">Загрузите фото — получите пошаговый разбор головы</div>
             </a>
-            <!-- КОНЕЦ ДОБАВЛЕНИЯ -->
         </nav>
-
-        </nav>
-        <!-- <aside class="whats-new" aria-label="Что нового на сайте">
-            <div class="whats-new-badge">New</div>
-            <div class="whats-new-body">
-                <div class="whats-new-title">Что нового</div>
-                <div class="whats-new-text">
-                    Добавлено новое упражнение — <a href="#" onclick="App.startExercise('pose'); return false;">«Силуэт
-                        позы»</a>.
-                    Загрузите фото человека, нарисуйте фигуру и получите оценку.
-                </div>
-            </div>
-        </aside> -->
     </div>
 
     <!-- LINE EXERCISE -->
@@ -1876,54 +416,33 @@
                 <button class="btn-back-menu" onclick="App.backToMenu()" title="В главное меню">←</button>
                 <div>
                     <div class="exercise-title">Упражнение: Линия</div>
-                    <div class="exercise-status">Фигура <span id="fig-num">1</span> из <span id="fig-total">10</span>
-                    </div>
+                    <div class="exercise-status">Фигура <span id="fig-num">1</span> из <span id="fig-total">10</span></div>
                 </div>
             </div>
             <div class="level-badge" id="level-display">Уровень 1</div>
         </div>
-
         <div id="canvas-container">
             <canvas id="drawingCanvas"></canvas>
-
-            <button id="btn-show-hint" class="btn-show-hint" onclick="Line.showHint()" style="display:none">
-                Показать фигуру
-            </button>
-            <button id="btn-restart" class="btn-restart" onclick="Line.restartCurrentFigure()" style="display:none">
-                Заново
-            </button>
-
+            <button id="btn-show-hint" class="btn-show-hint" onclick="Line.showHint()" style="display:none">Показать фигуру</button>
+            <button id="btn-restart" class="btn-restart" onclick="Line.restartCurrentFigure()" style="display:none">Заново</button>
             <div id="modal-start">
                 <div class="modal-card">
                     <div class="modal-title">Готовы к упражнению?</div>
-                    <div class="modal-desc">
-                        Ведите перо (или мышь) строго по серому контуру, не выходя за его границы.
-                        Начинайте с фиолетового круга. Если выйдете за линию или отпустите перо —
-                        прогресс сбросится к последнему чекпоинту, и чтобы продолжить,
-                        нужно снова вернуться к нему. Уже пройденные отрезки сохраняются.
-                    </div>
+                    <div class="modal-desc">Ведите перо (или мышь) строго по серому контуру, не выходя за его границы.</div>
                     <div class="modal-actions">
-                        <button class="btn-resume" id="btn-resume" style="display:none"
-                            onclick="Line.resumeProgress()">Продолжить</button>
+                        <button class="btn-resume" id="btn-resume" style="display:none" onclick="Line.resumeProgress()">Продолжить</button>
                         <button class="btn-start" id="btn-fresh" onclick="Line.startFresh()">Начать заново</button>
                     </div>
                 </div>
             </div>
-
             <div id="modal-win">
                 <div class="win-icon">🎉</div>
                 <div class="win-title">Уровень пройден!</div>
-                <div class="win-desc">Вы обвели все <span id="win-fig-total">10</span> фигур.</div>
                 <div class="modal-actions">
                     <button class="btn-start" id="btn-next-level" onclick="Line.nextLevel()">Следующий уровень</button>
                     <button class="btn-back" onclick="Line.resetLevel()">Заново</button>
                 </div>
             </div>
-        </div>
-
-        <div id="dev-panel" class="hidden">
-            <div class="dev-title">Режим разработчика (D+V — закрыть)</div>
-            <div id="dev-content"></div>
         </div>
     </div>
 
@@ -1934,93 +453,41 @@
                 <button class="btn-back-menu" onclick="App.backToMenu()" title="В главное меню">←</button>
                 <div>
                     <div class="exercise-title">Упражнение: Цвет</div>
-                    <div class="exercise-status">
-                        Стадия <span id="color-round-num">1</span> из 5 ·
-                        Допуск ±<span id="color-tol-num">25</span>%
-                    </div>
+                    <div class="exercise-status">Стадия <span id="color-round-num">1</span> из 5 · Допуск ±<span id="color-tol-num">25</span>%</div>
                 </div>
             </div>
             <div class="level-badge" id="color-level-display">Уровень 1</div>
         </div>
-
         <div id="color-playfield">
             <div class="color-compare">
-                <div class="color-swatch-wrap">
-                    <div class="swatch-label">Цель</div>
-                    <div class="color-swatch" id="color-target"></div>
-                </div>
-                <div class="color-swatch-wrap">
-                    <div class="swatch-label">Ваш цвет</div>
-                    <div class="color-swatch" id="color-guess"></div>
-                </div>
+                <div class="color-swatch-wrap"><div class="swatch-label">Цель</div><div class="color-swatch" id="color-target"></div></div>
+                <div class="color-swatch-wrap"><div class="swatch-label">Ваш цвет</div><div class="color-swatch" id="color-guess"></div></div>
             </div>
-
             <div class="color-sliders">
-                <div class="slider-row" id="slider-row-h">
-                    <div class="slider-header">
-                        <span>Тон</span>
-                        <span class="slider-value"><span id="val-h">0</span>°</span>
-                    </div>
-                    <input type="range" id="slider-h" min="0" max="360" step="1" value="0">
-                </div>
-                <div class="slider-row locked" id="slider-row-s">
-                    <div class="slider-header">
-                        <span>Насыщенность <span class="lock-icon" id="lock-s">🔒</span></span>
-                        <span class="slider-value"><span id="val-s">50</span></span>
-                    </div>
-                    <input type="range" id="slider-s" min="0" max="100" step="1" value="50" disabled>
-                </div>
-                <div class="slider-row locked" id="slider-row-b">
-                    <div class="slider-header">
-                        <span>Яркость <span class="lock-icon" id="lock-b">🔒</span></span>
-                        <span class="slider-value"><span id="val-b">50</span></span>
-                    </div>
-                    <input type="range" id="slider-b" min="0" max="100" step="1" value="50" disabled>
-                </div>
+                <div class="slider-row" id="slider-row-h"><div class="slider-header"><span>Тон</span><span class="slider-value"><span id="val-h">0</span>°</span></div><input type="range" id="slider-h" min="0" max="360" step="1" value="0"></div>
+                <div class="slider-row locked" id="slider-row-s"><div class="slider-header"><span>Насыщенность <span class="lock-icon" id="lock-s">🔒</span></span><span class="slider-value"><span id="val-s">50</span></span></div><input type="range" id="slider-s" min="0" max="100" step="1" value="50" disabled></div>
+                <div class="slider-row locked" id="slider-row-b"><div class="slider-header"><span>Яркость <span class="lock-icon" id="lock-b">🔒</span></span><span class="slider-value"><span id="val-b">50</span></span></div><input type="range" id="slider-b" min="0" max="100" step="1" value="50" disabled></div>
             </div>
-
-            <div class="color-actions">
-                <button class="btn-primary" id="btn-check-color" onclick="Color.checkColorGuess()">Проверить</button>
-            </div>
-
+            <div class="color-actions"><button class="btn-primary" id="btn-check-color" onclick="Color.checkColorGuess()">Проверить</button></div>
             <div class="color-feedback" id="color-feedback"></div>
-
-            <div id="color-modal-start"
-                style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:20;padding:1rem;backdrop-filter:blur(4px);">
+            <div id="color-modal-start" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:20;padding:1rem;backdrop-filter:blur(4px);">
                 <div class="modal-card">
                     <div class="modal-title">Готовы угадывать цвета?</div>
-                    <div class="modal-desc">
-                        Сравнивайте свой цвет с цветом-целью и двигайте ползунки, пока они не совпадут.
-                        На 2-м уровне открывается насыщенность, на 3-м — яркость.
-                        На каждой стадии допуск уменьшается: 25% → 20% → 15% → 10% → 5%.
-                        Нужно угадать 5 цветов подряд. После проверки вы увидите, на сколько
-                        процентов совпали с целью.
-                    </div>
+                    <div class="modal-desc">Сравнивайте свой цвет с цветом-целью и двигайте ползунки, пока они не совпадут.</div>
                     <div class="modal-actions">
-                        <button class="btn-resume" id="color-btn-resume" style="display:none"
-                            onclick="Color.resumeColorProgress()">Продолжить</button>
-                        <button class="btn-start" id="color-btn-fresh" onclick="Color.startFreshColor()">Начать
-                            заново</button>
+                        <button class="btn-resume" id="color-btn-resume" style="display:none" onclick="Color.resumeColorProgress()">Продолжить</button>
+                        <button class="btn-start" id="color-btn-fresh" onclick="Color.startFreshColor()">Начать заново</button>
                     </div>
                 </div>
             </div>
-
-            <div id="color-modal-win"
-                style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:none;align-items:center;justify-content:center;z-index:20;padding:1rem;flex-direction:column;">
+            <div id="color-modal-win" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:none;align-items:center;justify-content:center;z-index:20;padding:1rem;flex-direction:column;">
                 <div class="win-icon">🎉</div>
                 <div class="win-title" id="color-win-title">Уровень пройден!</div>
-                <div class="win-desc" id="color-win-desc">Вы угадали все 5 цветов.</div>
                 <div class="modal-actions">
-                    <button class="btn-start" id="color-btn-next-level" onclick="Color.nextColorLevel()">Следующий
-                        уровень</button>
+                    <button class="btn-start" id="color-btn-next-level" onclick="Color.nextColorLevel()">Следующий уровень</button>
                     <button class="btn-back" onclick="Color.resetColorLevel()">Заново</button>
                 </div>
             </div>
-        </div>
-
-        <div id="color-dev-panel" class="hidden">
-            <div class="dev-title">Режим разработчика (D+V — закрыть)</div>
-            <div id="color-dev-content"></div>
         </div>
     </div>
 
@@ -2031,75 +498,39 @@
                 <button class="btn-back-menu" onclick="App.backToMenu()" title="В главное меню">←</button>
                 <div>
                     <div class="exercise-title">Упражнение: Вектор</div>
-                    <div class="exercise-status">Фигура <span id="vector-fig-num">1</span> из <span
-                            id="vector-fig-total">10</span></div>
+                    <div class="exercise-status">Фигура <span id="vector-fig-num">1</span> из <span id="vector-fig-total">10</span></div>
                 </div>
             </div>
             <div class="level-badge" id="vector-level-display">Уровень 1</div>
         </div>
-
         <div id="vector-playfield">
-            <div class="vector-stats">
-                <span>Совпадение</span>
-                <div class="vector-match-bar">
-                    <div class="vector-match-fill" id="vector-match-fill"></div>
-                </div>
-                <span id="vector-match-percent">0%</span>
-            </div>
-
+            <div class="vector-stats"><span>Совпадение</span><div class="vector-match-bar"><div class="vector-match-fill" id="vector-match-fill"></div></div><span id="vector-match-percent">0%</span></div>
             <div id="vector-canvas-container">
                 <canvas id="vectorCanvas"></canvas>
-
-                <div id="vector-modal-start"
-                    style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:20;padding:1rem;backdrop-filter:blur(4px);">
+                <div id="vector-modal-start" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:20;padding:1rem;backdrop-filter:blur(4px);">
                     <div class="modal-card">
                         <div class="modal-title">Готовы к векторным фигурам?</div>
-                        <div class="modal-desc">
-                            Серая линия — эталон. Цветные точки — узлы, которые нельзя двигать.
-                            Тяните <b>направляющие</b> (цветные кружки на конце линий), чтобы
-                            изогнуть свою фигуру и совместить её с эталоном.
-                            <br><br>
-                            Цвет узла определяет поведение направляющих:
-                            <br>
-                            <span style="color:#7b6cf6">● Перегиб</span> — независимые.
-                            <br>
-                            <span style="color:#FC8C70">● Сглаженный</span> — коллинеарны, длины разные.
-                            <br>
-                            <span style="color:#439FE1">● Симметричный</span> — коллинеарны и равны.
-                        </div>
+                        <div class="modal-desc">Серая линия — эталон. Тяните направляющие, чтобы совместить фигуру с эталоном.</div>
                         <div class="modal-actions">
-                            <button class="btn-resume" id="vector-btn-resume" style="display:none"
-                                onclick="Vector.resumeVectorProgress()">Продолжить</button>
+                            <button class="btn-resume" id="vector-btn-resume" style="display:none" onclick="Vector.resumeVectorProgress()">Продолжить</button>
                             <button class="btn-start" onclick="Vector.startFreshVector()">Начать заново</button>
                         </div>
                     </div>
                 </div>
-
-                <div id="vector-modal-win"
-                    style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:none;align-items:center;justify-content:center;z-index:20;padding:1rem;flex-direction:column;">
+                <div id="vector-modal-win" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:none;align-items:center;justify-content:center;z-index:20;padding:1rem;flex-direction:column;">
                     <div class="win-icon">🎉</div>
                     <div class="win-title" id="vector-win-title">Уровень пройден!</div>
-                    <div class="win-desc" id="vector-win-desc">Вы совместили все фигуры уровня.</div>
                     <div class="modal-actions">
-                        <button class="btn-start" id="vector-btn-next-level"
-                            onclick="Vector.nextVectorLevel()">Следующий уровень</button>
+                        <button class="btn-start" id="vector-btn-next-level" onclick="Vector.nextVectorLevel()">Следующий уровень</button>
                         <button class="btn-back" onclick="Vector.resetVectorLevel()">Заново</button>
                     </div>
                 </div>
             </div>
-
             <div class="vector-legend">
                 <span><span class="sw" style="background:#7b6cf6"></span>Перегиб</span>
                 <span><span class="sw" style="background:#FC8C70"></span>Сглаженный</span>
                 <span><span class="sw" style="background:#439FE1"></span>Симметричный</span>
             </div>
-
-            <div class="vector-hint">Тяните направляющие</div>
-        </div>
-
-        <div id="vector-dev-panel" class="hidden">
-            <div class="dev-title">Режим разработчика (D+V — закрыть)</div>
-            <div id="vector-dev-content"></div>
         </div>
     </div>
 
@@ -2114,33 +545,17 @@
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <button class="btn-back-menu" id="temperature-btn-restart" title="Начать заново с 1 уровня"
-                    style="width: auto; padding: 0 0.75rem; font-size: 0.8rem; font-family: inherit; color: white;">
-                    Заново
-                </button>
+                <button class="btn-back-menu" id="temperature-btn-restart" title="Начать заново с 1 уровня" style="width: auto; padding: 0 0.75rem; font-size: 0.8rem; color: white;">Заново</button>
                 <div class="level-badge" id="temperature-level-display">1 / 3</div>
             </div>
         </div>
-
         <div class="temperature-content">
             <div id="temperature-game-screen">
                 <div class="temperature-hud">
-                    <div class="temperature-hud-item">
-                        <span class="temperature-hud-label">Раунд</span>
-                        <span class="temperature-hud-value"><span id="temperature-round-current">1</span> / <span
-                                id="temperature-round-total">10</span></span>
-                    </div>
-                    <div class="temperature-hud-item">
-                        <span class="temperature-hud-label">Точность</span>
-                        <span class="temperature-hud-value" id="temperature-accuracy">—</span>
-                    </div>
+                    <div class="temperature-hud-item"><span class="temperature-hud-label">Раунд</span><span class="temperature-hud-value"><span id="temperature-round-current">1</span> / <span id="temperature-round-total">10</span></span></div>
+                    <div class="temperature-hud-item"><span class="temperature-hud-label">Точность</span><span class="temperature-hud-value" id="temperature-accuracy">—</span></div>
                 </div>
-
-                <div class="temperature-tip" id="temperature-tip">
-                    💡 Насыщенные цвета выражают температуру ярче. Пастельные и приглушённые оттенки — ближе к
-                    нейтральным.
-                </div>
-
+                <div class="temperature-tip" id="temperature-tip">💡 Насыщенные цвета выражают температуру ярче.</div>
                 <div class="temperature-play-area">
                     <div id="temperature-color-swatch"></div>
                     <div id="temperature-pair-area" style="display:none">
@@ -2148,24 +563,17 @@
                         <button class="temperature-pair-swatch" data-index="1" aria-label="Правый цвет"></button>
                     </div>
                 </div>
-
                 <div id="temperature-slider-controls" class="temperature-controls">
-                    <div class="temperature-slider-labels">
-                        <span>❄ очень холодный</span>
-                        <span>очень тёплый 🔥</span>
-                    </div>
+                    <div class="temperature-slider-labels"><span>❄ очень холодный</span><span>очень тёплый 🔥</span></div>
                     <input type="range" id="temperature-slider" min="-100" max="100" value="0" step="1">
                     <div class="temperature-slider-value"><span id="temperature-value">0</span></div>
                     <button class="btn-start" id="temperature-check-btn">Проверить</button>
                 </div>
-
                 <div id="temperature-pair-controls" class="temperature-controls" style="display:none">
                     <p class="temperature-pair-instruction">Нажмите на цвет, который кажется вам теплее</p>
                 </div>
-
                 <div id="temperature-feedback" class="temperature-feedback"></div>
             </div>
-
             <div id="temperature-result-modal" class="temperature-modal" style="display:none">
                 <div class="modal-card">
                     <div class="modal-title" id="temperature-result-title">Уровень пройден!</div>
@@ -2173,8 +581,7 @@
                     <div class="modal-actions">
                         <button class="btn-back" id="temperature-btn-menu">В главное меню</button>
                         <button class="btn-back" id="temperature-btn-retry">Повторить</button>
-                        <button class="btn-start" id="temperature-btn-next" style="display:none">Следующий
-                            уровень</button>
+                        <button class="btn-start" id="temperature-btn-next" style="display:none">Следующий уровень</button>
                     </div>
                 </div>
             </div>
@@ -2193,70 +600,38 @@
             </div>
             <div class="level-badge" id="pressure-level-display">Полёт</div>
         </div>
-
         <div id="pressure-playfield">
             <div class="pressure-hud">
-                <div class="hud-item">
-                    <span class="hud-label">Метры</span>
-                    <span class="hud-value" id="pressure-score-val">0</span>
-                </div>
-                <div class="hud-item hud-speed" id="pressure-speed-item">
-                    <span class="hud-label">Скорость</span>
-                    <span class="hud-value"><span id="pressure-speed-val">1.0</span>×</span>
-                </div>
-                <div class="hud-item hud-best">
-                    <span class="hud-label">Рекорд</span>
-                    <span class="hud-value" id="pressure-best-val">0</span>
-                </div>
+                <div class="hud-item"><span class="hud-label">Метры</span><span class="hud-value" id="pressure-score-val">0</span></div>
+                <div class="hud-item hud-speed" id="pressure-speed-item"><span class="hud-label">Скорость</span><span class="hud-value"><span id="pressure-speed-val">1.0</span>×</span></div>
+                <div class="hud-item hud-best"><span class="hud-label">Рекорд</span><span class="hud-value" id="pressure-best-val">0</span></div>
             </div>
-
             <div class="pressure-settings">
-                <label>
-                    Чувствительность: <span id="pressure-sens-val">2.0</span>×
-                    <input type="range" id="pressure-sens" min="0.5" max="4.0" step="0.1" value="2.0">
-                </label>
-                <label>
-                    Плавность: <span id="pressure-smooth-val">5</span>
-                    <input type="range" id="pressure-smooth" min="1" max="10" step="1" value="5">
-                </label>
-                <label>
-                    Кривая: <span id="pressure-curve-val">1.0</span>
-                    <input type="range" id="pressure-curve" min="0.5" max="2.5" step="0.1" value="1.0">
-                </label>
+                <label>Чувствительность: <span id="pressure-sens-val">2.0</span>×<input type="range" id="pressure-sens" min="0.5" max="4.0" step="0.1" value="2.0"></label>
+                <label>Плавность: <span id="pressure-smooth-val">5</span><input type="range" id="pressure-smooth" min="1" max="10" step="1" value="5"></label>
+                <label>Кривая: <span id="pressure-curve-val">1.0</span><input type="range" id="pressure-curve" min="0.5" max="2.5" step="0.1" value="1.0"></label>
                 <button class="btn-reset-game" onclick="Pressure.resetToIdle()" title="Сбросить игру">Сброс</button>
             </div>
-
             <div id="pressure-canvas-wrap">
                 <canvas id="pressureCanvas"></canvas>
-
                 <div class="speed-up-flash" id="pressure-speed-flash"></div>
-
                 <div id="pressure-modal-start" style="display:flex">
                     <div class="modal-card">
                         <div class="modal-title">Готовы к полёту?</div>
-                        <div class="modal-desc">
-                            Держите перо на экране, чтобы шар двигался вверх. Нажмите сильнее — шар поднимется, слабее —
-                            опустится. Избегайте препятствий, которые появляются справа и летят навстречу. С каждым 50
-                            метрами скорость шара увеличивается на 20%.
-                        </div>
-                        <div class="modal-actions">
-                            <button class="btn-start" onclick="Pressure.beginFromModal()">Начать</button>
-                        </div>
+                        <div class="modal-desc">Держите перо на экране, чтобы шар двигался вверх.</div>
+                        <div class="modal-actions"><button class="btn-start" onclick="Pressure.beginFromModal()">Начать</button></div>
                     </div>
                 </div>
-
                 <div id="pressure-modal-fail" style="display:none">
                     <div class="win-icon">💥</div>
                     <div class="win-title">Столкновение!</div>
-                    <div class="win-desc">Вы пролетели <b><span id="pressure-final-score">0</span> м</b>. Попробуйте ещё
-                        раз.</div>
+                    <div class="win-desc">Вы пролетели <b><span id="pressure-final-score">0</span> м</b>.</div>
                     <div class="modal-actions">
                         <button class="btn-start" onclick="Pressure.restart()">Ещё раз</button>
                         <button class="btn-back" onclick="App.backToMenu()">В меню</button>
                     </div>
                 </div>
             </div>
-
             <div class="pressure-hint" id="pressure-hint">Коснитесь поля, чтобы начать</div>
         </div>
     </div>
@@ -2275,35 +650,21 @@
         </div>
         <div class="tonal-wrapper">
             <div class="app">
-                <div class="header" id="tonal-header">
-                    <span>Раунд <strong id="tonal-roundNum">1</strong> / <span id="tonal-roundTotal">10</span></span>
-                    <span>Счёт: <span class="score-value" id="tonal-scoreValue">0</span></span>
-                </div>
+                <div class="header" id="tonal-header"><span>Раунд <strong id="tonal-roundNum">1</strong> / <span id="tonal-roundTotal">10</span></span><span>Счёт: <span class="score-value" id="tonal-scoreValue">0</span></span></div>
                 <div class="content" id="tonal-content">
-                    <div class="canvas-wrap" id="tonal-sceneWrap">
-                        <canvas id="tonal-scene"></canvas>
-                    </div>
+                    <div class="canvas-wrap" id="tonal-sceneWrap"><canvas id="tonal-scene"></canvas></div>
                     <div class="controls" id="tonal-controls">
                         <div class="prompt">Подберите тон области, обведённой кольцом</div>
                         <div class="slider-row">
                             <div class="swatch-preview" id="tonal-swatchPreview"></div>
-                            <div class="slider-container">
-                                <input type="range" id="tonal-slider" min="0" max="255" value="128">
-                                <div class="slider-labels">
-                                    <span>0</span><span class="current"
-                                        id="tonal-sliderValue">128</span><span>255</span>
-                                </div>
-                            </div>
+                            <div class="slider-container"><input type="range" id="tonal-slider" min="0" max="255" value="128"><div class="slider-labels"><span>0</span><span class="current" id="tonal-sliderValue">128</span><span>255</span></div></div>
                         </div>
                         <button id="tonal-submitBtn">Проверить</button>
                         <div class="feedback" id="tonal-feedback"></div>
                     </div>
                 </div>
                 <div class="game-over" id="tonal-gameOver">
-                    <h2>Сессия завершена!</h2>
-                    <div class="final-score" id="tonal-finalScore">0</div>
-                    <div class="grade" id="tonal-grade"></div>
-                    <button id="tonal-restartBtn">Играть снова</button>
+                    <h2>Сессия завершена!</h2><div class="final-score" id="tonal-finalScore">0</div><div class="grade" id="tonal-grade"></div><button id="tonal-restartBtn">Играть снова</button>
                 </div>
             </div>
         </div>
@@ -2323,40 +684,18 @@
         </div>
         <div class="lightdrag-wrapper">
             <div class="app">
-                <div class="top-bar" id="lightdrag-topBar">
-                    <span class="round-info">Раунд <strong id="lightdrag-roundNum">1</strong> / <span
-                            id="lightdrag-roundTotal">10</span></span>
-                    <span class="score-info">Счёт: <strong id="lightdrag-scoreValue">0</strong></span>
-                </div>
+                <div class="top-bar" id="lightdrag-topBar"><span class="round-info">Раунд <strong id="lightdrag-roundNum">1</strong> / <span id="lightdrag-roundTotal">10</span></span><span class="score-info">Счёт: <strong id="lightdrag-scoreValue">0</strong></span></div>
                 <div class="play-area" id="lightdrag-playArea">
-                    <div class="side-item reference">
-                        <div class="side-label">Эталон</div>
-                        <canvas id="lightdrag-refCanvas"></canvas>
-                    </div>
-                    <div class="main-canvas-container" id="lightdrag-mainCanvasContainer">
-                        <canvas id="lightdrag-mainCanvas"></canvas>
-                    </div>
-                    <div class="side-item pad-wrap">
-                        <div class="side-label">Свет</div>
-                        <div class="pad" id="lightdrag-pad">
-                            <div class="sun" id="lightdrag-sun"></div>
-                            <div class="target-marker" id="lightdrag-targetMarker"></div>
-                        </div>
-                    </div>
+                    <div class="side-item reference"><div class="side-label">Эталон</div><canvas id="lightdrag-refCanvas"></canvas></div>
+                    <div class="main-canvas-container" id="lightdrag-mainCanvasContainer"><canvas id="lightdrag-mainCanvas"></canvas></div>
+                    <div class="side-item pad-wrap"><div class="side-label">Свет</div><div class="pad" id="lightdrag-pad"><div class="sun" id="lightdrag-sun"></div><div class="target-marker" id="lightdrag-targetMarker"></div></div></div>
                 </div>
-                <div class="bottom-bar" id="lightdrag-bottomBar">
-                    <button id="lightdrag-submitBtn" class="submit-btn">Проверить</button>
-                    <div class="feedback" id="lightdrag-feedback"></div>
-                </div>
-                <div class="game-over" id="lightdrag-gameOver">
-                    <h2>Сессия завершена!</h2>
-                    <div class="final-score" id="lightdrag-finalScore">0</div>
-                    <div class="grade" id="lightdrag-grade"></div>
-                    <button id="lightdrag-restartBtn">Играть снова</button>
-                </div>
+                <div class="bottom-bar" id="lightdrag-bottomBar"><button id="lightdrag-submitBtn" class="submit-btn">Проверить</button><div class="feedback" id="lightdrag-feedback"></div></div>
+                <div class="game-over" id="lightdrag-gameOver"><h2>Сессия завершена!</h2><div class="final-score" id="lightdrag-finalScore">0</div><div class="grade" id="lightdrag-grade"></div><button id="lightdrag-restartBtn">Играть снова</button></div>
             </div>
         </div>
     </div>
+
     <!-- POSE EXERCISE -->
     <div id="screen-pose">
         <div class="exercise-header">
@@ -2369,26 +708,13 @@
             </div>
             <div class="level-badge">Силуэт</div>
         </div>
-
         <div class="pose-content" id="pose-content">
-            <div class="pose-status-bar">
-                <div class="pose-status loading" id="pose-status">
-                    <span class="pose-status-dot"></span>
-                    <span class="pose-status-text">Загрузка модели...</span>
-                </div>
-            </div>
-
+            <div class="pose-status-bar"><div class="pose-status loading" id="pose-status"><span class="pose-status-dot"></span><span class="pose-status-text">Загрузка модели...</span></div></div>
             <div class="pose-workspace">
                 <div class="pose-panel">
-                    <div class="pose-panel-title">
-                        Референс
-                        <span class="pose-zoom-badge" id="pose-zoom-ref">—</span>
-                    </div>
+                    <div class="pose-panel-title">Референс <span class="pose-zoom-badge" id="pose-zoom-ref">—</span></div>
                     <div class="pose-viewport" id="pose-ref-wrap">
-                        <div class="pose-viewport-inner" id="pose-ref-inner">
-                            <canvas id="pose-ref-canvas"></canvas>
-                            <canvas id="pose-overlay-canvas"></canvas>
-                        </div>
+                        <div class="pose-viewport-inner" id="pose-ref-inner"><canvas id="pose-ref-canvas"></canvas><canvas id="pose-overlay-canvas"></canvas></div>
                         <div class="pose-placeholder">📷 Загрузите фото с человеком</div>
                     </div>
                     <div class="pose-toggles">
@@ -2397,159 +723,63 @@
                         <label><input type="checkbox" id="pose-show-overlay" checked> Оверлей</label>
                     </div>
                 </div>
-
                 <div class="pose-panel">
-                    <div class="pose-panel-title">
-                        Ваш силуэт
-                        <span class="pose-zoom-badge" id="pose-zoom-draw">—</span>
-                    </div>
+                    <div class="pose-panel-title">Ваш силуэт <span class="pose-zoom-badge" id="pose-zoom-draw">—</span></div>
                     <div class="pose-viewport" id="pose-draw-wrap">
-                        <div class="pose-viewport-inner" id="pose-draw-inner">
-                            <canvas id="pose-draw-canvas"></canvas>
-                        </div>
+                        <div class="pose-viewport-inner" id="pose-draw-inner"><canvas id="pose-draw-canvas"></canvas></div>
                         <div class="pose-placeholder">Здесь вы будете рисовать</div>
                     </div>
                 </div>
             </div>
-
             <div class="pose-toolbar">
-                <div class="pose-hint-inline"><kbd>Space</kbd>+ЛКМ — панорама · колесико — зум</div>
                 <div class="pose-toolbar-actions">
-                    <label class="btn" for="pose-file-input">
-                        📷 Загрузить фото
-                        <input type="file" id="pose-file-input" accept="image/*">
-                    </label>
+                    <label class="btn" for="pose-file-input">📷 Загрузить фото<input type="file" id="pose-file-input" accept="image/*"></label>
                     <button id="pose-brush-btn" class="active">🖌 Кисть</button>
                     <button id="pose-eraser-btn">🧽 Стёрка</button>
-                    <div class="pose-size-wrap">
-                        Размер
-                        <input type="range" id="pose-size-slider" min="4" max="80" value="24">
-                        <span id="pose-size-val">24</span>
-                    </div>
+                    <div class="pose-size-wrap">Размер <input type="range" id="pose-size-slider" min="4" max="80" value="24"><span id="pose-size-val">24</span></div>
                     <button id="pose-clear-btn">Очистить</button>
                     <button id="pose-check-btn" disabled>✓ Проверить</button>
                     <button id="pose-fit-btn" title="Вписать (0)">⛶ Вписать</button>
                 </div>
             </div>
         </div>
-
-        <div class="pose-modal hidden" id="pose-modal">
-            <div class="pose-modal-card">
-                <button class="pose-modal-close" id="pose-modal-close" title="Закрыть">×</button>
-                <div id="pose-modal-content"></div>
-            </div>
-        </div>
+        <div class="pose-modal hidden" id="pose-modal"><div class="pose-modal-card"><button class="pose-modal-close" id="pose-modal-close" title="Закрыть">×</button><div id="pose-modal-content"></div></div></div>
     </div>
 
+    <!-- LOOMIS GUIDE -->
     <div id="screen-loomis">
         <div class="loomis-app-header">
-            <button class="btn-back-menu" onclick="App.backToMenu()" title="В главное меню"
-                style="width:auto;padding:0 1rem;">←</button>
+            <button class="btn-back-menu" onclick="App.backToMenu()" title="В главное меню" style="width:auto;padding:0 1rem;">←</button>
             <h1>🎨 Loomis Guide</h1>
             <div class="loomis-header-actions">
-                <label class="loomis-btn loomis-btn-primary">
-                    📷 Загрузить фото
-                    <input type="file" id="loomis-file-input" accept="image/*">
-                </label>
-                <button class="loomis-btn" id="loomis-download-scheme-btn" disabled title="Скачать схему в PNG">💾 Схема
-                    PNG</button>
-                <button class="loomis-btn" id="loomis-download-ref-btn" disabled title="Скачать референс с линиями">🖼️
-                    С фото</button>
+                <label class="loomis-btn loomis-btn-primary">📷 Загрузить фото<input type="file" id="loomis-file-input" accept="image/*"></label>
+                <button class="loomis-btn" id="loomis-download-scheme-btn" disabled>💾 Схема PNG</button>
+                <button class="loomis-btn" id="loomis-download-ref-btn" disabled>🖼️ С фото</button>
                 <button class="loomis-btn" id="loomis-reset-btn" disabled>Сброс</button>
             </div>
         </div>
-
-        <div class="loomis-status-bar">
-            <div class="loomis-status loading" id="loomis-status">
-                <span class="loomis-status-dot"></span>
-                <span class="loomis-status-text">Загрузка модели...</span>
-            </div>
-        </div>
-
+        <div class="loomis-status-bar"><div class="loomis-status loading" id="loomis-status"><span class="loomis-status-dot"></span><span class="loomis-status-text">Загрузка модели...</span></div></div>
         <div class="loomis-workspace">
             <div class="loomis-canvas-container">
                 <canvas id="loomis-photo-canvas"></canvas>
                 <canvas id="loomis-overlay-canvas"></canvas>
-                <div class="loomis-placeholder" id="loomis-placeholder">
-                    📷 Загрузите фото лица, чтобы увидеть пошаговый разбор
-                </div>
+                <div class="loomis-placeholder" id="loomis-placeholder">📷 Загрузите фото лица, чтобы увидеть пошаговый разбор</div>
             </div>
             <aside class="loomis-sidebar">
                 <div class="loomis-steps-panel">
                     <h2>Шаги построения</h2>
                     <div class="loomis-steps-list" id="loomis-steps-list"></div>
                     <button class="loomis-btn-all" id="loomis-show-all-btn" disabled>Показать всё</button>
-                    <div class="loomis-show-all-controls" id="loomis-show-all-controls">
-                        <div class="loomis-control-row">
-                            <label>Непрозрачность <span id="loomis-val-show-opacity">100%</span></label>
-                            <input type="range" id="loomis-slider-show-opacity" min="10" max="100" value="100">
-                        </div>
-                        <div class="loomis-control-row">
-                            <label>Толщина линий <span id="loomis-val-show-thickness">3.5</span></label>
-                            <input type="range" id="loomis-slider-show-thickness" min="1" max="10" step="0.5"
-                                value="3.5">
-                        </div>
-                    </div>
                 </div>
-
                 <div class="loomis-edit-panel" id="loomis-edit-panel">
-                    <div class="loomis-edit-header">
-                        <h3 id="loomis-edit-title">Настройка: Сфера</h3>
-                        <button class="loomis-btn-reset-el" id="loomis-reset-el-btn">Сброс</button>
-                    </div>
-                    <div class="loomis-control-row">
-                        <label>Сдвиг X <span id="loomis-val-dx">0</span></label>
-                        <input type="range" id="loomis-slider-dx" min="-200" max="200" value="0">
-                    </div>
-                    <div class="loomis-control-row">
-                        <label>Сдвиг Y <span id="loomis-val-dy">0</span></label>
-                        <input type="range" id="loomis-slider-dy" min="-200" max="200" value="0">
-                    </div>
-                    <div class="loomis-control-row">
-                        <label>Размер <span id="loomis-val-scale">1.0</span>x</label>
-                        <input type="range" id="loomis-slider-scale" min="0.5" max="2.0" step="0.05" value="1.0">
-                    </div>
-                    <div class="loomis-control-row">
-                        <label>Поворот <span id="loomis-val-rot">0</span>°</label>
-                        <input type="range" id="loomis-slider-rot" min="-45" max="45" value="0">
-                    </div>
-                    <div class="loomis-control-row loomis-jaw-only" id="loomis-row-jaw-width">
-                        <label>Ширина челюсти <span id="loomis-val-jaw-width">0</span></label>
-                        <input type="range" id="loomis-slider-jaw-width" min="-80" max="80" value="0">
-                    </div>
-                    <div class="loomis-control-row loomis-jaw-only" id="loomis-row-curve">
-                        <label>Изгиб челюсти <span id="loomis-val-curve">0</span></label>
-                        <input type="range" id="loomis-slider-curve" min="-50" max="50" value="0">
-                    </div>
-                    <div class="loomis-control-row loomis-point-editable" id="loomis-row-point-mode">
-                        <button class="loomis-btn-toggle" id="loomis-btn-point-mode">Режим точек</button>
-                    </div>
-                    <div class="loomis-control-row loomis-feature-edit" id="loomis-row-feature-mode">
-                        <button class="loomis-btn-toggle" id="loomis-btn-feature-mode">Режим позиционирования</button>
-                    </div>
-                    <div class="loomis-node-type-info" id="loomis-node-type-info">
-                        <div style="margin-bottom:4px;"><b>Узел выделен.</b> Тип: <span
-                                id="loomis-node-type-label">Сглаженный</span></div>
-                        <div><kbd>1</kbd> Перегиб · <kbd>2</kbd> Сглаженный · <kbd>3</kbd> Симметричный</div>
-                    </div>
-                    <div class="loomis-feature-info" id="loomis-feature-info">
-                        <div style="margin-bottom:6px;"><b>Режим позиционирования</b></div>
-                        <div class="loomis-feat-row"><span><span class="loomis-feat-dot"
-                                    style="background:#7b6cf6"></span>Глаза</span></div>
-                        <div class="loomis-feat-row"><span><span class="loomis-feat-dot"
-                                    style="background:#FC8C70"></span>Нос</span></div>
-                        <div class="loomis-feat-row"><span><span class="loomis-feat-dot"
-                                    style="background:#439FE1"></span>Рот</span></div>
-                    </div>
+                    <div class="loomis-edit-header"><h3 id="loomis-edit-title">Настройка: Сфера</h3><button class="loomis-btn-reset-el" id="loomis-reset-el-btn">Сброс</button></div>
+                    <!-- Упрощенный набор контролов для примера -->
+                    <div class="loomis-control-row"><label>Сдвиг X</label><input type="range" id="loomis-slider-dx" min="-200" max="200" value="0"></div>
+                    <div class="loomis-control-row"><label>Сдвиг Y</label><input type="range" id="loomis-slider-dy" min="-200" max="200" value="0"></div>
                 </div>
             </aside>
         </div>
     </div>
-
-    <input type="file" id="figure-file-input" accept=".js,application/javascript,text/javascript,text/plain"
-        style="display:none">
-    <input type="file" id="vector-file-input" accept=".js,application/javascript,text/javascript,text/plain"
-        style="display:none">
 
     <!-- BLIND CONTOUR EXERCISE -->
     <div id="screen-blind">
@@ -2563,63 +793,108 @@
             </div>
             <div class="level-badge" id="blind-level-display">1 / 10</div>
         </div>
-
         <div class="blind-content">
             <div class="blind-card">
                 <div id="blind-screen-start" class="blind-screen active" style="text-align: center;">
                     <h2 class="blind-h1">Слепой контур</h2>
-                    <p class="blind-lead">10 фигур подряд. Каждую показывают 5 секунд — запомните и нарисуйте по памяти,
-                        не видя холста. Очки суммируются.</p>
+                    <p class="blind-lead">10 фигур подряд. Каждую показывают 5 секунд — запомните и нарисуйте по памяти, не видя холста.</p>
                     <button class="btn-start blind-btn" id="blind-start-btn">Начать</button>
                 </div>
-
                 <div id="blind-screen-memorize" class="blind-screen">
-                    <div class="blind-progress" id="blind-memorize-progress"></div>
                     <div class="blind-round-label" id="blind-memorize-round-label">Раунд 1 / 10</div>
                     <div class="blind-timer" id="blind-memorize-timer">5.0 с</div>
                     <div class="blind-canvas-wrap"><canvas id="blind-memorize-canvas"></canvas></div>
-                    <p class="blind-hint">Запоминайте...</p>
                 </div>
-
                 <div id="blind-screen-draw" class="blind-screen">
-                    <div class="blind-progress" id="blind-draw-progress"></div>
                     <div class="blind-round-label" id="blind-draw-round-label">Раунд 1 / 10</div>
                     <div class="blind-canvas-wrap" id="blind-draw-wrap">
                         <canvas id="blind-drawing-canvas"></canvas>
                         <div class="blind-cursor-dot" id="blind-cursor-dot"></div>
                     </div>
-                    <div class="blind-drawing-info">
-                        <span>Слепое рисование</span>
-                        <span id="blind-drawing-timer">0:00</span>
-                    </div>
                     <button class="btn-start blind-btn" id="blind-done-btn">Готово</button>
                 </div>
-
                 <div id="blind-screen-result" class="blind-screen">
-                    <div class="blind-progress" id="blind-result-progress"></div>
-                    <div class="blind-round-label" id="blind-result-round-label">Раунд 1 / 10</div>
                     <div class="blind-result-score" id="blind-result-score">0</div>
                     <div class="blind-result-label" id="blind-result-label">за раунд</div>
                     <div class="blind-canvas-wrap"><canvas id="blind-result-canvas"></canvas></div>
-                    <div class="blind-metrics">
-                        <span>Совпадение<b id="blind-metric-iou">—</b></span>
-                        <span>Смещение<b id="blind-metric-chamfer">—</b></span>
-                    </div>
-                    <div class="blind-total-line" id="blind-result-total">Всего: 0 из 100</div>
                     <button class="btn-start blind-btn" id="blind-next-btn">Следующий раунд</button>
                 </div>
-
                 <div id="blind-screen-final" class="blind-screen">
                     <h2 class="blind-h1" style="text-align:center;">Результаты</h2>
                     <div class="blind-final-total" id="blind-final-total">0</div>
                     <div class="blind-result-label">из 1000 очков</div>
-                    <div class="blind-final-label" id="blind-final-label">—</div>
-                    <div class="blind-final-list" id="blind-final-list"></div>
                     <button class="btn-start blind-btn" id="blind-restart-btn">Начать заново</button>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- BLEND MODES EXERCISE -->
+    <div id="screen-blend">
+        <div class="exercise-header">
+            <div class="exercise-header-left">
+                <button class="btn-back-menu" onclick="App.backToMenu()" title="В главное меню">←</button>
+                <div>
+                    <div class="exercise-title">Упражнение: Режимы наложения</div>
+                    <div class="exercise-status" id="blend-subtitle">Сравните эталон слева со своим вариантом справа</div>
+                </div>
+            </div>
+            <div class="level-badge" id="blend-level-display">Тренажёр</div>
+        </div>
+
+        <div class="blend-layout">
+            <div class="blend-stage-col">
+                <div class="blend-stage-wrap">
+                    <canvas id="blend-stage"></canvas>
+                    <div class="blend-divider"></div>
+                    <div class="blend-badge blend-badge-l">ЭТАЛОН</div>
+                    <div class="blend-badge blend-badge-r">ТВОЙ ВАРИАНТ</div>
+                </div>
+            </div>
+
+            <aside class="blend-panel">
+                <div class="blend-panel-block">
+                    <div class="blend-panel-title">Режим наложения</div>
+                    <select id="blend-mode" aria-label="Режим наложения"></select>
+                    <div class="blend-mode-hint" id="blend-mode-hint"></div>
+                </div>
+
+                <div class="blend-panel-block">
+                    <div class="blend-panel-title">Настройки слоя</div>
+                    
+                    <div class="blend-row2" style="margin-bottom: 12px;">
+                        <label class="blend-field">Цвет слоя
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <input type="color" id="blend-color" value="#ac72cc">
+                                <button id="blend-eyedropper" class="blend-btn blend-ghost" style="padding: 6px 8px; font-size: 16px; height: 32px;" title="Взять цвет с эталона">💧</button>
+                            </div>
+                        </label>
+                        <div class="blend-color-readout" id="blend-colorChannels"></div>
+                    </div>
+
+                    <div class="blend-slider-row">
+                        <label title="Непрозрачность слоя">Непроз.</label>
+                        <input type="range" id="blend-opacity" min="0" max="100" value="100" step="1">
+                        <input class="num" type="number" id="blend-v-opacity" min="0" max="100" value="100" step="1">
+                    </div>
+                </div>
+
+                <div class="blend-panel-foot">
+                    <div class="blend-score" title="Сравниваются все пиксели двух половин. 100% — полное совпадение.">Совпадение <b id="blend-score">—</b></div>
+                    <div class="blend-foot-btns">
+                        <label class="blend-btn">Загрузить фото<input type="file" id="blend-file" accept="image/*" hidden></label>
+                        <button class="blend-btn blend-ghost" id="blend-new" type="button" title="Сгенерировать новый эталон">Новый эталон</button>
+                    </div>
+                    <button id="blend-solveBtn" class="blend-btn blend-solveBtn" type="button">Показать ответ</button>
+                    <div id="blend-status" class="blend-status" role="status"></div>
+                    <div class="blend-hotkey-hint">Нажмите <kbd>P</kbd> + <kbd>O</kbd> для ответа</div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <input type="file" id="figure-file-input" accept=".js,application/javascript,text/javascript,text/plain" style="display:none">
+    <input type="file" id="vector-file-input" accept=".js,application/javascript,text/javascript,text/plain" style="display:none">
 
     <script src="js/core.js"></script>
     <script src="js/line.js"></script>
@@ -2632,7 +907,10 @@
     <script src="js/lightdrag.js"></script>
     <script src="js/pose.js"></script>
     <script src="js/loomis.js"></script>
+    
+    <!-- Скрипт нового упражнения -->
+    <script src="js/blend.js"></script>
+    
     <script src="js/menu.js"></script>
 </body>
-
 </html>
