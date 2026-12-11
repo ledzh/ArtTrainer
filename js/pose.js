@@ -533,7 +533,21 @@ window.Pose = (function () {
         const score = Math.round((0.6 * iou + 0.4 * coverage) * 100);
 
         buildOverlay(refMaskCanvas, W, H);
-        showResults({ score, iou, coverage, precision, recall, misses });
+                buildOverlay(refMaskCanvas, W, H);
+
+        // Проверяем, стоит ли галочка "Показать подробности"
+        const showDetails = $('pose-show-details') ? $('pose-show-details').checked : true;
+
+        if (showDetails) {
+            // Если стоит — показываем всплывающее окно
+            showResults({ score, iou, coverage, precision, recall, misses });
+        } else {
+            // Если не стоит — просто пишем результат в нижнюю строку статуса
+            const statusKind = score >= 80 ? 'ready' : score >= 55 ? 'loading' : 'error';
+            setStatus(`Результат: ${score}/100. Совпадение: ${(iou * 100).toFixed(1)}%`, statusKind);
+        }
+
+        
     }
 
     function showResults({ score, iou, coverage, precision, recall, misses, note }) {
