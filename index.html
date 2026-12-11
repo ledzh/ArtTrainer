@@ -1273,19 +1273,21 @@
             flex-direction: column;
             gap: 16px;
             max-height: calc(100vh - 120px);
+            min-height: 0;
         }
 
         #screen-loomis .loomis-steps-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            background: #1e1e28;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 12px;
-            padding: 16px;
-            overflow-y: auto;
-            flex-shrink: 0;
-        }
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #1e1e28;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 16px;
+    overflow-y: auto;
+    flex: 0 1 auto;          /* CHANGED */
+    min-height: 100px;       /* CHANGED */
+}
 
         #screen-loomis .loomis-steps-panel h2 {
             font-size: 11px;
@@ -1425,17 +1427,18 @@
         }
 
         #screen-loomis .loomis-edit-panel {
-            display: none;
-            flex-direction: column;
-            gap: 12px;
-            background: #1e1e28;
-            border: 1px solid rgba(123, 108, 246, 0.4);
-            border-radius: 12px;
-            padding: 16px;
-            flex-shrink: 0;
-            box-shadow: 0 4px 20px rgba(123, 108, 246, 0.1);
-            overflow-y: auto;
-        }
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    background: #1e1e28;
+    border: 1px solid rgba(123, 108, 246, 0.4);
+    border-radius: 12px;
+    padding: 16px;
+    flex: 0 1 auto;          /* CHANGED: позволяет сжиматься */
+    min-height: 120px;       /* CHANGED: но не до нуля */
+    box-shadow: 0 4px 20px rgba(123, 108, 246, 0.1);
+    overflow-y: auto;        /* теперь реально сработает */
+}
 
         #screen-loomis .loomis-edit-panel.active {
             display: flex;
@@ -1583,9 +1586,29 @@
             display: flex;
         }
 
+        #screen-loomis .loomis-steps-panel,
+#screen-loomis .loomis-edit-panel {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(196, 181, 253, 0.35) transparent;
+}
+#screen-loomis .loomis-steps-panel::-webkit-scrollbar,
+#screen-loomis .loomis-edit-panel::-webkit-scrollbar {
+    width: 8px;
+}
+#screen-loomis .loomis-steps-panel::-webkit-scrollbar-thumb,
+#screen-loomis .loomis-edit-panel::-webkit-scrollbar-thumb {
+    background: rgba(196, 181, 253, 0.35);
+    border-radius: 4px;
+}
+#screen-loomis .loomis-steps-panel::-webkit-scrollbar-track,
+#screen-loomis .loomis-edit-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+
         @media (max-width: 900px) {
             #screen-loomis .loomis-workspace {
                 flex-direction: column;
+                 overflow-y: auto;
             }
 
             #screen-loomis .loomis-sidebar {
