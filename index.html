@@ -1093,6 +1093,31 @@
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
+#screen-interpolator {
+    display: none;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+}
+
+#interpolator-frame-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0.5rem 1rem 1rem;
+}
+
+#interpolator-frame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 14px;
+    background: #0d0d14;
+    display: block;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
         /* === Экран Loomis Guide === */
         #screen-loomis {
             display: none;
@@ -1889,18 +1914,17 @@
 
             <!-- ДОБАВИТЬ ЭТУ КАРТОЧКУ -->
             <a data-category="tool" href="#" onclick="App.startExercise('loomis'); return false;">
-                <div class="card-icon icon-loomis">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <circle cx="12" cy="9" r="5.5" fill="none" stroke="#c4b5fd" stroke-width="1.4" />
-                        <line x1="12" y1="3.5" x2="12" y2="14.5" stroke="#c4b5fd" stroke-width="1" opacity="0.55" />
-                        <line x1="6.5" y1="9" x2="17.5" y2="9" stroke="#c4b5fd" stroke-width="1" opacity="0.55" />
-                        <path d="M 8.5 14 Q 12 20 15.5 14" fill="none" stroke="#c4b5fd" stroke-width="1.4"
-                            stroke-linecap="round" />
-                    </svg>
-                </div>
-                <div class="card-title">Loomis Guide</div>
-                <div class="card-desc">Загрузите фото — получите пошаговый разбор головы</div>
-            </a>
+    <div class="card-icon icon-loomis">
+        <svg viewBox="2 1 20 22" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="12" cy="9" r="5.5" fill="none" stroke="#c4b5fd" stroke-width="1.2" />
+            <line x1="12" y1="3.5" x2="12" y2="14.5" stroke="#c4b5fd" stroke-width="1" opacity="0.6" />
+            <line x1="6.5" y1="9" x2="17.5" y2="9" stroke="#c4b5fd" stroke-width="1" opacity="0.6" />
+            <path d="M 8.5 13.5 Q 12 20 15.5 13.5" fill="none" stroke="#c4b5fd" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+    </div>
+    <div class="card-title">Loomis Guide</div>
+    <div class="card-desc">Загрузите фото — получите пошаговый разбор головы</div>
+</a>
             <!-- КОНЕЦ ДОБАВЛЕНИЯ -->
              <a data-category="tool" href="#" onclick="App.startExercise('shader'); return false;">
     <div class="card-icon icon-shader">
@@ -1923,9 +1947,32 @@
     <div class="card-title">ShaderPlay</div>
     <div class="card-desc">Живой редактор шейдеров GLSL ES 3.00 и WGSL с превью</div>
 </a>
+<a data-category="tool" href="#" onclick="App.startExercise('interpolator'); return false;">
+    <div class="card-icon icon-interpolator">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="interpGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#7b6cf6"/>
+                    <stop offset="100%" stop-color="#c4b5fd"/>
+                </linearGradient>
+            </defs>
+            <rect x="2" y="4" width="5" height="16" rx="1.2"
+                  fill="none" stroke="#c4b5fd" stroke-width="1.5"/>
+            <rect x="17" y="4" width="5" height="16" rx="1.2"
+                  fill="none" stroke="#c4b5fd" stroke-width="1.5"/>
+            <rect x="9.5" y="4" width="5" height="16" rx="1.2"
+                  fill="rgba(123,108,246,0.18)" stroke="url(#interpGrad)" stroke-width="1.5"/>
+            <path d="M 5.5 12 L 8.5 12 M 15.5 12 L 18.5 12"
+                  stroke="url(#interpGrad)" stroke-width="1.5" stroke-linecap="round"
+                  stroke-dasharray="1.5 2"/>
+        </svg>
+    </div>
+    <div class="card-title">Интерполятор</div>
+    <div class="card-desc">Создавайте промежуточные кадры анимации</div>
+</a>
         </nav>
 
-        </nav>
+        
         <!-- <aside class="whats-new" aria-label="Что нового на сайте">
             <div class="whats-new-badge">New</div>
             <div class="whats-new-body">
@@ -2640,6 +2687,25 @@
     </div>
 </div>
 
+<!-- INTERPOLATOR TOOL -->
+<div id="screen-interpolator">
+    <div class="exercise-header">
+        <div class="exercise-header-left">
+            <button class="btn-back-menu" onclick="App.backToMenu()" title="В главное меню">←</button>
+            <div>
+                <div class="exercise-title">Инструмент: Интерполятор анимации</div>
+                <div class="exercise-status">Промежуточные кадры методом Optical Flow (OpenCV.js)</div>
+            </div>
+        </div>
+        <div class="level-badge">Инструмент</div>
+    </div>
+    <div id="interpolator-frame-wrap">
+        <iframe id="interpolator-frame"
+                title="Интерполятор анимации"
+                src="about:blank"></iframe>
+    </div>
+</div>
+
     <input type="file" id="figure-file-input" accept=".js,application/javascript,text/javascript,text/plain"
         style="display:none">
     <input type="file" id="vector-file-input" accept=".js,application/javascript,text/javascript,text/plain"
@@ -2727,6 +2793,7 @@
     <script src="js/pose.js"></script>
     <script src="js/loomis.js"></script>
     <script src="js/shader.js"></script>
+    <script src="js/interpolator.js"></script>
     <script src="js/menu.js"></script>
 </body>
 

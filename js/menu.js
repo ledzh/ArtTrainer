@@ -13,6 +13,7 @@ window.App = (function () {
     const screenPoseExercise = document.getElementById('screen-pose');
     const screenLoomisExercise = document.getElementById('screen-loomis');
     const screenShaderExercise = document.getElementById('screen-shader');
+    const screenInterpolatorExercise = document.getElementById('screen-interpolator');
 
     const sections = {
         line: { el: screenExercise, mod: () => window.Line },
@@ -25,14 +26,15 @@ window.App = (function () {
         lightdrag: { el: screenLightDragExercise, mod: () => window.LightDrag },
         pose: { el: screenPoseExercise, mod: () => window.Pose },
         loomis: { el: screenLoomisExercise, mod: () => window.Loomis },
-        shader: { el: screenShaderExercise, mod: () => window.ShaderTool }
+        shader: { el: screenShaderExercise, mod: () => window.ShaderTool },
+        interpolator: { el: screenInterpolatorExercise, mod: () => window.InterpolatorTool }
     };
 
     const allScreens = [
         screenExercise, screenColorExercise, screenVectorExercise,
         screenPressureExercise, screenTemperatureExercise, screenBlindExercise,
         screenTonalExercise, screenLightDragExercise, screenPoseExercise,
-        screenLoomisExercise, screenShaderExercise
+        screenLoomisExercise, screenShaderExercise, screenInterpolatorExercise
     ];
 
 
@@ -44,6 +46,7 @@ window.App = (function () {
     if (screenPoseExercise.style.display === 'flex' && window.Pose) window.Pose.stop();
     if (screenLoomisExercise.style.display === 'flex' && window.Loomis) window.Loomis.stop();
     if (screenShaderExercise.style.display === 'flex' && window.ShaderTool) window.ShaderTool.stop();
+    if (screenInterpolatorExercise.style.display === 'flex' && window.InterpolatorTool) window.InterpolatorTool.stop();
 }
 
 function startExercise(type, opts) {

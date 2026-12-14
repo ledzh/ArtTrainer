@@ -1585,3 +1585,31 @@ html {
         gap: 0.5rem;
     }
 }
+
+.card-icon.icon-loomis svg {
+    transform: translateY(6px) scale(1.1);
+}
+
+.card-icon.icon-vector {
+    transform: translateY(4px) scale(1.4);
+}
+
+.card-icon.icon-color {
+    transform: translateY(4px) scale(1.2);
+}
+
+.card-icon.icon-line {
+    transform: scale(1.2);
+}
+
+.card-icon.icon-pressure {
+    transform: translateY(4px) scale(0.95);
+}
+
+.card-icon.icon-blind {
+    transform: scale(1.2);
+}
+
+.card-icon.icon-temperature {
+    transform: translateY(-2px) scale(0.95);
+}

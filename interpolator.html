@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерполятор анимации — Optical Flow</title>
+<script async src="https://docs.opencv.org/4.x/opencv.js" onload="onOpenCvReady();"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  /* ===== Палитра под общий стиль Арт‑тренажёра ===== */
+  :root {
+    --bg: #0d0d14;
+    --panel: #181826;
+    --panel-2: #1e1e30;
+    --border: #2a2a3d;
+    --text: #e8e8f0;
+    --text-dim: #6b6b80;
+    --accent: #7b6cf6;
+    --accent-hover: #a78bfa;
+    --success: #6bcf7f;
+    --warn: #ffd93d;
+    --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 24px 40px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 26px; }
+  header h1 { margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+  header p { margin: 0; color: var(--text-dim); font-size: 14px; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+  }
+  .card h2 {
+    margin: 0 0 14px; font-size: 17px; font-weight: 600;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    font-size: 14px; font-weight: 700; flex-shrink: 0;
+  }
+
+  button {
+    padding: 9px 18px; font-size: 14px; font-weight: 500;
+    cursor: pointer;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 99px;
+    transition: all 0.15s ease;
+    margin-right: 8px; margin-bottom: 4px;
+    font-family: inherit;
+  }
+  button:hover:not(:disabled) { background: #2a2a42; border-color: #3a3a55; }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary {
+    background: var(--accent); color: #fff;
+    border-color: var(--accent); font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+  input[type="file"] {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; font-size: 14px; cursor: pointer;
+    margin-right: 8px; font-family: inherit;
+  }
+  input[type="file"]::file-selector-button {
+    background: #2a2a42; color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; margin-right: 10px;
+    cursor: pointer; font-family: inherit;
+  }
+  input[type="number"] {
+    width: 90px; padding: 7px 10px; font-size: 14px;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    font-family: inherit;
+  }
+  input[type="range"] {
+    width: 200px; vertical-align: middle; accent-color: var(--accent);
+  }
+  select {
+    padding: 7px 10px; font-size: 14px;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    font-family: inherit; cursor: pointer;
+  }
+  input[type="checkbox"] { accent-color: var(--accent); margin-right: 6px; vertical-align: middle; }
+
+  .row { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; }
+  .row:last-child { margin-bottom: 0; }
+  label { color: var(--text); user-select: none; }
+
+  .frame-grid {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    padding: 14px; margin-top: 12px;
+    background: var(--panel-2);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    min-height: 120px;
+    align-content: flex-start;
+  }
+  .empty-hint { color: var(--text-dim); font-size: 14px; font-style: italic; margin: auto; }
+  .disabled { opacity: 0.4; pointer-events: none; }
+
+  .thumb {
+    position: relative;
+    background: #0a0a10;
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 6px;
+    transition: all 0.15s ease;
+  }
+  .thumb:hover { border-color: #4a4a68; transform: translateY(-2px); }
+  .thumb.generated { border-color: rgba(123, 108, 246, 0.55); }
+  .thumb.original { border-color: rgba(107, 207, 127, 0.55); }
+  .thumb img, .thumb canvas {
+    display: block; width: 100px; height: 100px;
+    object-fit: contain; border-radius: 4px;
+    background-color: #0a0d12;
+    background-image:
+      linear-gradient(45deg, #1a1e26 25%, transparent 25%),
+      linear-gradient(-45deg, #1a1e26 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1a1e26 75%),
+      linear-gradient(-45deg, transparent 75%, #1a1e26 75%);
+    background-size: 12px 12px;
+    background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+  }
+  .thumb .label {
+    text-align: center; font-size: 11px; color: var(--text-dim);
+    margin-top: 4px; max-width: 100px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .thumb.generated .label { color: var(--accent-hover); }
+  .thumb.original .label { color: var(--success); }
+  .thumb .del {
+    position: absolute; top: -7px; right: -7px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--danger); color: white;
+    border: 2px solid var(--panel-2);
+    font-size: 14px; line-height: 1; padding: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0; font-weight: 700;
+  }
+  .thumb .del:hover { transform: scale(1.1); }
+  .dl-btn {
+    display: block; width: 100px; margin: 4px 0 0 0;
+    padding: 3px 6px; font-size: 11px; border-radius: 6px;
+    background: transparent; color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .dl-btn:hover { color: var(--accent-hover); border-color: var(--accent); background: transparent; }
+
+  .progress-wrap { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  progress {
+    flex: 1; height: 8px; border: none; border-radius: 4px;
+    overflow: hidden; appearance: none; background: var(--panel-2);
+  }
+  progress::-webkit-progress-bar { background: var(--panel-2); border-radius: 4px; }
+  progress::-webkit-progress-value {
+    background: linear-gradient(90deg, var(--accent), #a78bfa);
+    border-radius: 4px; transition: width 0.2s ease;
+  }
+  progress::-moz-progress-bar { background: var(--accent); border-radius: 4px; }
+  #progressText { font-size: 13px; color: var(--text-dim); min-width: 140px; text-align: right; }
+
+  #status {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 99px; font-size: 13px;
+    background: rgba(123, 108, 246, 0.12); color: var(--accent-hover);
+    border: 1px solid rgba(123, 108, 246, 0.3);
+    margin-bottom: 20px;
+  }
+  #status::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: currentColor; animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  details.log-details {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px;
+    margin-top: 12px; font-size: 13px;
+  }
+  details.log-details summary { cursor: pointer; color: var(--text-dim); user-select: none; font-weight: 500; }
+  details.log-details summary:hover { color: var(--text); }
+  #log {
+    margin-top: 10px; max-height: 180px; overflow-y: auto;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px; color: var(--text-dim);
+    white-space: pre-wrap; line-height: 1.4;
+  }
+
+  .player-overlay {
+    position: fixed; inset: 0;
+    background: rgba(8, 8, 14, 0.88);
+    backdrop-filter: blur(6px);
+    display: flex; justify-content: center; align-items: center;
+    z-index: 9999; padding: 20px;
+    animation: fadeIn 0.18s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .player-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px;
+    max-width: 95vw; max-height: 95vh; overflow: auto;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    animation: slideUp 0.22s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .player-box canvas {
+    display: block; border: 1px solid var(--border);
+    border-radius: 8px; background: #000;
+    max-width: 85vw; max-height: 65vh;
+  }
+  .player-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; font-size: 14px; }
+  .player-controls button { margin: 0; padding: 7px 14px; font-size: 13px; }
+  .player-info { font-size: 13px; color: var(--text-dim); margin-top: 8px; text-align: center; }
+
+  /* ===== Расширенные настройки ===== */
+  .adv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 12px 24px;
+  }
+  .adv-item { display: flex; flex-direction: column; gap: 4px; }
+  .adv-item .adv-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font-size: 13.5px; font-weight: 600;
+  }
+  .adv-item .adv-head .val {
+    color: var(--accent-hover); font-variant-numeric: tabular-nums; font-weight: 700;
+  }
+  .adv-item input[type="range"] { width: 100%; }
+  .adv-hint { font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+
+  .explainer { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .explainer h2 { font-size: 20px; margin: 0 0 8px; font-weight: 600; }
+  .explainer > p { color: var(--text-dim); margin-top: 0; margin-bottom: 22px; }
+  .explainer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+  .explainer-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .explainer-card h3 { font-size: 15px; margin: 0 0 8px; color: var(--accent-hover); font-weight: 600; }
+  .explainer-card p { margin: 0; color: var(--text-dim); font-size: 14px; line-height: 1.55; }
+  .explainer-card .param-name {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px; color: #b9aef5;
+    background: var(--panel-2); padding: 1px 6px; border-radius: 4px;
+  }
+  .explainer ol { margin: 0; padding-left: 20px; color: var(--text-dim); font-size: 14px; }
+  .explainer ol li { margin-bottom: 8px; }
+  .explainer ol li strong { color: var(--text); }
+  .explainer code {
+    background: var(--panel-2); padding: 2px 6px; border-radius: 4px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; color: #b9aef5;
+  }
+  .note {
+    background: rgba(123, 108, 246, 0.08);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 12px 16px;
+    color: var(--text-dim); font-size: 14px; margin-top: 16px;
+  }
+  .note strong { color: var(--text); }
+
+  footer { text-align: center; padding: 24px 0 8px; color: var(--text-dim); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Интерполятор анимации</h1>
+    <p>Optical Flow • промежуточные кадры между кадрами анимации</p>
+  </header>
+
+  <div id="status">Загрузка OpenCV.js…</div>
+
+  <!-- ШАГ 1 -->
+  <div class="card">
+    <h2><span class="step-num">1</span> Загрузите кадры анимации</h2>
+    <div class="row">
+      <input type="file" id="fileInput" accept="image/*" multiple>
+      <button id="clearFrames">Очистить всё</button>
+    </div>
+    <div id="frames-list" class="frame-grid">
+      <span class="empty-hint">Кадры появятся здесь. Можно выбрать сразу несколько файлов.</span>
+    </div>
+  </div>
+
+  <!-- ШАГ 2 -->
+  <div class="card">
+    <h2><span class="step-num">2</span> Настройте параметры</h2>
+
+    <div class="row">
+      <label>
+        Промежуточных кадров после каждого оригинала:
+        <input type="number" id="nBetween" min="0" max="20" value="1">
+      </label>
+    </div>
+
+    <div class="row">
+      <label>
+        <input type="checkbox" id="loopMode" checked>
+        Замкнуть в петлю — после последнего оригинала
+        добавить промежуточный к первому
+      </label>
+    </div>
+
+    <div class="row">
+      <label>
+        <input type="checkbox" id="useBlackKey">
+        Убрать тёмный фон (сделать прозрачным)
+      </label>
+      <label id="thresholdLabel" class="disabled">
+        Порог: <span id="thrVal">30</span>
+        <input type="range" id="threshold" min="0" max="120" step="1" value="30" disabled>
+      </label>
+    </div>
+
+    <div class="row" style="margin-top: 16px;">
+      <button id="generate" class="primary" disabled>▶ Создать последовательность</button>
+      <button id="downloadAll" disabled>⬇ Скачать всё (ZIP)</button>
+    </div>
+
+    <div class="progress-wrap">
+      <progress id="progress" value="0" max="100"></progress>
+      <span id="progressText"></span>
+    </div>
+  </div>
+
+  <!-- ШАГ 2.5: РАСШИРЕННЫЕ НАСТРОЙКИ ИНТЕРПОЛЯЦИИ -->
+  <div class="card">
+    <h2><span class="step-num">★</span> Расширенные настройки интерполяции</h2>
+    <p style="margin:0 0 14px;color:var(--text-dim);font-size:13.5px;">
+      Здесь настраивается алгоритм оптического потока Farneback. Значения по умолчанию подходят большинству
+      кадров — меняйте их, если результат «размазывается», мерцает или теряет мелкие детали.
+      Подробное объяснение каждого параметра — в разделе «Что делают настройки» ниже.
+    </p>
+
+    <div class="adv-grid">
+      <div class="adv-item">
+        <div class="adv-head"><span>Уровни пирамиды</span><span class="val" id="val-levels">3</span></div>
+        <input type="range" id="adv-levels" min="1" max="8" step="1" value="3">
+        <div class="adv-hint">Насколько мелко «приближает» кадры перед поиском движения. Больше уровней — устойчивее к крупным смещениям, но медленнее.</div>
+      </div>
+
+      <div class="adv-item">
+        <div class="adv-head"><span>Окно усреднения (winSize)</span><span class="val" id="val-winsize">15</span></div>
+        <input type="range" id="adv-winsize" min="5" max="51" step="2" value="15">
+        <div class="adv-hint">Размер окна вокруг пикселя. Больше — плавнее и устойчивее к шуму, но границы размываются.</div>
+      </div>
+
+      <div class="adv-item">
+        <div class="adv-head"><span>Итерации на уровне</span><span class="val" id="val-iters">3</span></div>
+        <input type="range" id="adv-iters" min="1" max="10" step="1" value="3">
+        <div class="adv-hint">Сколько раз алгоритм уточняет поток на каждом уровне. Больше — точнее, но медленнее.</div>
+      </div>
+
+      <div class="adv-item">
+        <div class="adv-head"><span>Степень полинома (polyN)</span><span class="val" id="val-polyn">5</span></div>
+        <select id="adv-polyn">
+          <option value="5" selected>5 — стандарт</option>
+          <option value="7">7 — точнее градиенты</option>
+        </select>
+        <div class="adv-hint">Размер окна полиномиального разложения. 7 точнее оценивает градиенты, но требует sigma ≈ 1.5.</div>
+      </div>
+
+      <div class="adv-item">
+        <div class="adv-head"><span>Разброс полинома (polySigma)</span><span class="val" id="val-polysigma">1.1</span></div>
+        <input type="range" id="adv-polysigma" min="1.1" max="2.0" step="0.05" value="1.1">
+        <div class="adv-hint">Гауссово сглаживание производных. Для polyN=5 обычно 1.1, для polyN=7 — 1.5.</div>
+      </div>
+
+      <div class="adv-item">
+        <div class="adv-head"><span>Порог согласованности</span><span class="val" id="val-consistency">30</span></div>
+        <input type="range" id="adv-consistency" min="5" max="100" step="1" value="30">
+        <div class="adv-hint">Если прямой и обратный потоки расходятся сильнее порога, пиксель берётся целиком из ближайшего по времени кадра. Выше порог — меньше «призраков», но резче переходы.</div>
+      </div>
+
+      <div class="adv-item">
+        <div class="adv-head"><span>Сглаживание векторного поля</span><span class="val" id="val-flowblur">выкл</span></div>
+        <select id="adv-flowblur">
+          <option value="0" selected>выкл</option>
+          <option value="3">слабое (3)</option>
+          <option value="5">среднее (5)</option>
+          <option value="7">сильное (7)</option>
+        </select>
+        <div class="adv-hint">Размытие поля потока перед варпингом. Убирает мерцание и мелкие скачки векторов, но мелкие детали могут «поплыть».</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ШАГ 3 -->
+  <div class="card">
+    <h2><span class="step-num">3</span> Результат</h2>
+    <div class="row">
+      <button id="playAnim" disabled>▶ Проиграть анимацию</button>
+    </div>
+    <div id="result-list" class="frame-grid">
+      <span class="empty-hint">Здесь появятся все кадры последовательности — оригиналы и промежуточные.</span>
+    </div>
+
+    <details class="log-details">
+      <summary>Показать журнал обработки</summary>
+      <div id="log"></div>
+    </details>
+  </div>
+
+  <!-- ПОЯСНЕНИЯ -->
+  <div class="explainer">
+    <h2>Что делают настройки интерполяции</h2>
+    <p>Алгоритм Farneback ищет движение, сравнивая кадры на нескольких масштабах (пирамиде). Параметры ниже управляют этим поиском — изменяйте их, когда результат не устраивает.</p>
+
+    <div class="explainer-grid">
+      <div class="explainer-card">
+        <h3>Уровни пирамиды <span class="param-name">pyrLevels</span></h3>
+        <p>Изображение несколько раз уменьшается в 2 раза, поток сначала ищется на самом грубом уровне и уточняется вверх. Много уровней помогает при больших смещениях (объект «прыгнул» на десятки пикселей), но большие уровни размывают мелкие детали и замедляют работу. Для аккуратного покадрового анимационного материала хватает 2–4.</p>
+      </div>
+      <div class="explainer-card">
+        <h3>Окно усреднения <span class="param-name">winSize</span></h3>
+        <p>Вокруг каждой точки берётся окно 15×15 пикселей, внутри которого ищется сходство. Маленькое окно (5–9) сохраняет резкие края, но шумит и мерцает. Большое (25–51) даёт плавное, «маслянистое» движение — хорошо для мягких форм, плохо для резких контуров.</p>
+      </div>
+      <div class="explainer-card">
+        <h3>Итерации <span class="param-name">iters</span></h3>
+        <p>На каждом уровне пирамиды поток уточняется итеративно: 1–3 обычно достаточно. Увеличение до 5–10 слегка повышает точность, но время расчёта растёт пропорционально.</p>
+      </div>
+      <div class="explainer-card">
+        <h3>Степень и разброс полинома <span class="param-name">polyN / polySigma</span></h3>
+        <p>Определяют, как сглаживаются яркостные градиенты, на которых всё строится. Стандартная пара — <code>5 / 1.1</code>. Если ставите <code>polyN = 7</code>, поднимите <code>polySigma</code> до ≈ 1.5, иначе появятся лишние артефакты.</p>
+      </div>
+      <div class="explainer-card">
+        <h3>Порог согласованности <span class="param-name">consistency</span></h3>
+        <p>Для каждого пикселя считаются два потока: прямой (A→B) и обратный (B→A). Если они противоречат друг другу сильнее порога — это окклюзия (что-то накрыло другое). Такой пиксель берётся целиком из ближайшего по времени кадра: низкий порог — резкие, но честные края; высокий — мягкие переходы, но возможны «призраки» перекрытий.</p>
+      </div>
+      <div class="explainer-card">
+        <h3>Сглаживание векторного поля <span class="param-name">flowBlur</span></h3>
+        <p>Дополнительное гауссово размытие самого поля смещений. Соседние пиксели получают похожие векторы, мерцание исчезает — полезно при шумных сканах и зернистых кадрах. Плата: тонкие детали (пальцы, пряди, контуры) могут немного «поплыть».</p>
+      </div>
+    </div>
+
+    <h2 style="margin-top: 28px;">Пошаговая инструкция</h2>
+    <ol>
+      <li><strong>Загрузите кадры.</strong> Нажмите «Выберите файлы» и отметьте два и более изображения. Файлы сортируются по имени — назовите их <code>01.png</code>, <code>02.png</code>, <code>03.png</code>, чтобы порядок был предсказуемым.</li>
+      <li><strong>Укажите число промежуточных.</strong> Например, <code>1</code> означает, что после каждого оригинала будет один промежуточный кадр, ведущий к следующему оригиналу. Итоговая длина последовательности: <code>N × (1 + промежуточных)</code>.</li>
+      <li><strong>Замкнуть в петлю (опционально).</strong> Если включено — после последнего оригинала тоже будет промежуточный, ведущий обратно к первому. Удобно для циклических анимаций (ходьба, вращение).</li>
+      <li><strong>Настройте фон (опционально).</strong> Если у ваших кадров чёрный или очень тёмный фон и вы хотите сделать его прозрачным — включите галочку и подберите порог.</li>
+      <li><strong>При необходимости откройте «Расширенные настройки интерполяции»</strong> и подстройте алгоритм под свой материал.</li>
+      <li><strong>Нажмите «Создать последовательность».</strong> Прогресс виден в полосе.</li>
+      <li><strong>Посмотрите результат.</strong> Оригинальные кадры — зелёные рамки, промежуточные — фиолетовые.</li>
+      <li><strong>Проиграйте анимацию.</strong> Кнопка «▶ Проиграть анимацию» открывает плеер поверх страницы. Внутри — пауза, скорость, пинг-понг. Закрывается крестиком, кликом по фону или Escape.</li>
+      <li><strong>Скачайте результат.</strong> «Скачать всё (ZIP)» сохранит всю последовательность в файлы <code>frame_001.png</code>, <code>frame_002.png</code> и так далее.</li>
+    </ol>
+
+    <div class="note">
+      <strong>Пример.</strong> Загрузили 14 кадров, указали <code>1</code> промежуточный, включили петлю. Получится: <code>O1, P1, O2, P2, …, O14, P14</code> — ровно <strong>28 кадров</strong>, и анимация плавно зацикливается.
+    </div>
+
+    <div class="note">
+      <strong>Совет.</strong> Optical Flow лучше всего работает, когда между кадрами небольшое движение: объект сместился на 5–50 пикселей. Если кадры слишком далеки друг от друга, поднимите <strong>уровни пирамиды</strong>, а если результат мерцает — увеличьте <strong>окно усреднения</strong> или включите <strong>сглаживание поля</strong>.
+    </div>
+
+    <div class="note">
+      <strong>Ограничение метода.</strong> Это классический оптический поток, он не «понимает» сюжет. Он не восстановит скрытые части объекта, если на новом кадре показана его невидимая ранее сторона. Для таких случаев нужны нейросетевые модели (RIFE, RAFT, FLAVR).
+    </div>
+  </div>
+
+  <footer>
+    Работает полностью в браузере, без сервера. Использует OpenCV.js и Optical Flow Farneback.
+  </footer>
+</div>
+
+<script>
+  // ================================================================
+  //  ЛОГИРОВАНИЕ
+  // ================================================================
+  const logEl = document.getElementById('log');
+  function log(...args) {
+    const line = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+    console.log(...args);
+    logEl.textContent += line + '\n';
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function clearLog() { logEl.textContent = ''; }
+
+  const statusEl = document.getElementById('status');
+  const progressEl = document.getElementById('progress');
+  const progressText = document.getElementById('progressText');
+  function setProgress(pct, text) {
+    progressEl.value = pct;
+    progressText.textContent = text || '';
+  }
+
+  // ================================================================
+  //  СОСТОЯНИЕ
+  // ================================================================
+  let cvReady = false;
+  let frames = [];
+  let results = [];
+  let activePlayer = null;
+
+  // ================================================================
+  //  OPENCV READY
+  // ================================================================
+  function onOpenCvReady() {
+    cvReady = true;
+    statusEl.textContent = 'Готово. Загрузите кадры.';
+    log('OpenCV.js загружен');
+    updateButtons();
+  }
+  window.onOpenCvReady = onOpenCvReady;
+
+  // ================================================================
+  //  ЗАГРУЗКА КАДРОВ
+  // ================================================================
+  const fileInput = document.getElementById('fileInput');
+  const framesList = document.getElementById('frames-list');
+
+  fileInput.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+    for (const file of files) {
+      try {
+        const item = await loadOneFrame(file);
+        frames.push(item);
+      } catch (err) {
+        log('Ошибка загрузки:', file.name);
+      }
+    }
+    log('Загружено кадров:', frames.length);
+    renderFramesList();
+    updateButtons();
+    fileInput.value = '';
+  });
+
+  function loadOneFrame(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => resolve({
+          name: file.name,
+          dataUrl: ev.target.result,
+          img, w: img.naturalWidth, h: img.naturalHeight
+        });
+        img.onerror = () => reject(new Error('Не удалось загрузить ' + file.name));
+        img.src = ev.target.result;
+      };
+      reader.onerror = () => reject(new Error('Ошибка чтения ' + file.name));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderFramesList() {
+    framesList.innerHTML = '';
+    if (frames.length === 0) {
+      framesList.innerHTML = '<span class="empty-hint">Кадры появятся здесь. Можно выбрать сразу несколько файлов.</span>';
+      return;
+    }
+    frames.forEach((f, i) => {
+      const div = document.createElement('div');
+      div.className = 'thumb';
+      div.innerHTML = `
+        <button class="del" title="Удалить">×</button>
+        <img src="${f.dataUrl}">
+        <div class="label">#${i + 1} · ${f.name}</div>
+      `;
+      div.querySelector('.del').onclick = () => {
+        frames.splice(i, 1);
+        renderFramesList();
+        updateButtons();
+      };
+      framesList.appendChild(div);
+    });
+  }
+
+  document.getElementById('clearFrames').onclick = () => {
+    frames = [];
+    renderFramesList();
+    updateButtons();
+  };
+
+  // ================================================================
+  //  UI
+  // ================================================================
+  const btnGen     = document.getElementById('generate');
+  const btnDlAll   = document.getElementById('downloadAll');
+  const btnPlay    = document.getElementById('playAnim');
+  const nBetweenEl = document.getElementById('nBetween');
+  const loopModeEl = document.getElementById('loopMode');
+  const useKey     = document.getElementById('useBlackKey');
+  const thrEl      = document.getElementById('threshold');
+  const thrVal     = document.getElementById('thrVal');
+  const resultList = document.getElementById('result-list');
+  const thrLabelEl = document.getElementById('thresholdLabel');
+
+  // --- Расширенные настройки ---
+  const advLevels      = document.getElementById('adv-levels');
+  const advWinsize     = document.getElementById('adv-winsize');
+  const advIters       = document.getElementById('adv-iters');
+  const advPolyn       = document.getElementById('adv-polyn');
+  const advPolysigma   = document.getElementById('adv-polysigma');
+  const advConsistency = document.getElementById('adv-consistency');
+  const advFlowblur    = document.getElementById('adv-flowblur');
+
+  // polyN=7 требует polySigma ~1.5 — подставляем автоматически
+  advPolyn.addEventListener('change', () => {
+    if (advPolyn.value === '7' && parseFloat(advPolysigma.value) < 1.45) {
+      advPolysigma.value = '1.5';
+      document.getElementById('val-polysigma').textContent = '1.5';
+      log('polyN=7 → polySigma автоматически поднят до 1.5');
+    }
+  });
+
+  [
+    [advLevels,      'val-levels'],
+    [advWinsize,     'val-winsize'],
+    [advIters,       'val-iters'],
+    [advPolysigma,   'val-polysigma'],
+    [advConsistency, 'val-consistency'],
+  ].forEach(([input, valId]) => {
+    input.addEventListener('input', () => {
+      document.getElementById(valId).textContent = input.value;
+    });
+  });
+  advFlowblur.addEventListener('change', () => {
+    const v = advFlowblur.value;
+    document.getElementById('val-flowblur').textContent = v === '0' ? 'выкл' : v;
+  });
+
+  thrEl.addEventListener('input', () => { thrVal.textContent = thrEl.value; });
+
+  function syncThresholdState() {
+    const enabled = useKey.checked;
+    thrEl.disabled = !enabled;
+    thrLabelEl.classList.toggle('disabled', !enabled);
+  }
+  useKey.addEventListener('change', syncThresholdState);
+  syncThresholdState();
+
+  function updateButtons() {
+    const ready = cvReady && frames.length >= 2;
+    btnGen.disabled = !ready;
+    btnDlAll.disabled = results.length === 0;
+    btnPlay.disabled = results.length === 0;
+  }
+
+  // ================================================================
+  //  ГЕНЕРАЦИЯ ПОСЛЕДОВАТЕЛЬНОСТИ
+  // ================================================================
+  btnGen.addEventListener('click', async () => {
+    try {
+      clearLog();
+      log('=== Старт генерации ===');
+
+      const nBetween = Math.max(0, parseInt(nBetweenEl.value, 10) || 0);
+      const loopMode = loopModeEl.checked;
+      const useBlack = useKey.checked;
+      const thresholdVal = parseInt(thrEl.value, 10);
+
+      const params = {
+        pyrLevels:      parseInt(advLevels.value, 10),
+        winSize:        parseInt(advWinsize.value, 10),
+        iters:          parseInt(advIters.value, 10),
+        polyN:          parseInt(advPolyn.value, 10),
+        polySigma:      parseFloat(advPolysigma.value),
+        consistencyThr: parseInt(advConsistency.value, 10),
+        flowBlur:       parseInt(advFlowblur.value, 10),
+      };
+      log('Параметры потока:', JSON.stringify(params));
+
+      if (frames.length < 2) return;
+
+      const W = frames[0].w;
+      const H = frames[0].h;
+      log(`Базовый размер: ${W}x${H}`);
+      log(`Кадров: ${frames.length}, промежуточных после каждого: ${nBetween}`);
+      log(`Режим петли: ${loopMode ? 'включён' : 'выключен'}`);
+
+      let mats = [];
+      for (let i = 0; i < frames.length; i++) {
+        const m = cv.imread(frames[i].img);
+        const rgba = new cv.Mat();
+        if (m.channels() === 3) cv.cvtColor(m, rgba, cv.COLOR_RGB2RGBA);
+        else m.copyTo(rgba);
+        m.delete();
+
+        if (rgba.cols !== W || rgba.rows !== H) {
+          const resized = new cv.Mat();
+          cv.resize(rgba, resized, new cv.Size(W, H), 0, 0, cv.INTER_LINEAR);
+          rgba.delete();
+          mats.push(resized);
+        } else {
+          mats.push(rgba);
+        }
+      }
+
+      const numPairs = loopMode ? frames.length : frames.length - 1;
+      const totalSteps = numPairs * (nBetween + 1);
+      let currentStep = 0;
+
+      results = [];
+      resultList.innerHTML = '';
+
+      for (let i = 0; i < frames.length; i++) {
+        const A = mats[i];
+        const nextIdx = (i + 1) % frames.length;
+
+        if (!loopMode && i === frames.length - 1) {
+          results.push({
+            canvas: matToCanvas(A),
+            label: `#${i + 1} оригинал`,
+            isOriginal: true
+          });
+          currentStep++;
+          setProgress((currentStep / totalSteps) * 100, `${currentStep} / ${totalSteps}`);
+          await nextFrame();
+          break;
+        }
+
+        const B = mats[nextIdx];
+
+        results.push({
+          canvas: matToCanvas(A),
+          label: `#${i + 1} оригинал`,
+          isOriginal: true
+        });
+        currentStep++;
+        setProgress((currentStep / totalSteps) * 100, `${currentStep} / ${totalSteps}`);
+        await nextFrame();
+
+        const grayA = new cv.Mat();
+        const grayB = new cv.Mat();
+        cv.cvtColor(A, grayA, cv.COLOR_RGBA2GRAY);
+        cv.cvtColor(B, grayB, cv.COLOR_RGBA2GRAY);
+
+        const flowAB = new cv.Mat(H, W, cv.CV_32FC2);
+        const flowBA = new cv.Mat(H, W, cv.CV_32FC2);
+        cv.calcOpticalFlowFarneback(grayA, grayB, flowAB,
+          0.5, params.pyrLevels, params.winSize, params.iters, params.polyN, params.polySigma, 0);
+        cv.calcOpticalFlowFarneback(grayB, grayA, flowBA,
+          0.5, params.pyrLevels, params.winSize, params.iters, params.polyN, params.polySigma, 0);
+
+        // Опциональное сглаживание векторного поля
+        if (params.flowBlur > 0) {
+          cv.GaussianBlur(flowAB, flowAB,
+            new cv.Size(params.flowBlur, params.flowBlur), 0, 0, cv.BORDER_DEFAULT);
+          cv.GaussianBlur(flowBA, flowBA,
+            new cv.Size(params.flowBlur, params.flowBlur), 0, 0, cv.BORDER_DEFAULT);
+        }
+
+        log(`Пара ${i + 1} -> ${nextIdx + 1}: потоки посчитаны`);
+
+        for (let k = 1; k <= nBetween; k++) {
+          const t = k / (nBetween + 1);
+          const canvas = interpolatePair(
+            A, B, flowAB, flowBA, t, W, H,
+            { useBlack, thresholdVal, consistencyThr: params.consistencyThr }
+          );
+          const label = (loopMode && nextIdx === 0)
+            ? `замыкание #${i + 1}->#1 · t=${t.toFixed(2)}`
+            : `между #${i + 1} и #${nextIdx + 1} · t=${t.toFixed(2)}`;
+          results.push({ canvas, label, isOriginal: false });
+          currentStep++;
+          setProgress((currentStep / totalSteps) * 100, `${currentStep} / ${totalSteps}`);
+          await nextFrame();
+        }
+
+        grayA.delete(); grayB.delete();
+        flowAB.delete(); flowBA.delete();
+      }
+
+      mats.forEach(m => m.delete());
+
+      renderResultsList();
+      updateButtons();
+      statusEl.textContent = `Готово. Кадров: ${results.length}.`;
+      setProgress(100, 'Завершено');
+      log('=== Успешно завершено. Всего кадров:', results.length, '===');
+    } catch (err) {
+      console.error(err);
+      log('ОШИБКА:', err.message);
+      statusEl.textContent = 'Ошибка: ' + err.message;
+    }
+  });
+
+  // ================================================================
+  //  ИНТЕРПОЛЯЦИЯ
+  // ================================================================
+  function interpolatePair(A, B, flowAB, flowBA, t, W, H, opts) {
+    const fAB = flowAB.data32F;
+    const fBA = flowBA.data32F;
+    const sA = A.data;
+    const sB = B.data;
+    const out = new Uint8ClampedArray(W * H * 4);
+    const consistencyThr = opts.consistencyThr;
+
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const pIdx = (y * W + x) * 2;
+        const di = (y * W + x) * 4;
+
+        let ax = Math.round(x + fAB[pIdx]     * t);
+        let ay = Math.round(y + fAB[pIdx + 1] * t);
+        if (ax < 0) ax = 0; if (ay < 0) ay = 0;
+        if (ax >= W) ax = W - 1; if (ay >= H) ay = H - 1;
+        const ai = (ay * W + ax) * 4;
+
+        let bx = Math.round(x + fBA[pIdx]     * (1 - t));
+        let by = Math.round(y + fBA[pIdx + 1] * (1 - t));
+        if (bx < 0) bx = 0; if (by < 0) by = 0;
+        if (bx >= W) bx = W - 1; if (by >= H) by = H - 1;
+        const bi = (by * W + bx) * 4;
+
+        const cbIdx = (ay * W + ax) * 2;
+        const diffX = fAB[pIdx]     + fBA[cbIdx];
+        const diffY = fAB[pIdx + 1] + fBA[cbIdx + 1];
+        const err = Math.sqrt(diffX * diffX + diffY * diffY);
+
+        let wA, wB;
+        if (err > consistencyThr) {
+          wA = (t <= 0.5) ? 1 : 0;
+          wB = 1 - wA;
+        } else {
+          wA = 1 - t;
+          wB = t;
+        }
+
+        const r = sA[ai]     * wA + sB[bi]     * wB;
+        const g = sA[ai + 1] * wA + sB[bi + 1] * wB;
+        const b = sA[ai + 2] * wA + sB[bi + 2] * wB;
+
+        out[di]     = r;
+        out[di + 1] = g;
+        out[di + 2] = b;
+
+        let a = Math.max(sA[ai + 3], sB[bi + 3]);
+        if (opts.useBlack && r < opts.thresholdVal && g < opts.thresholdVal && b < opts.thresholdVal) {
+          a = 0;
+        }
+        out[di + 3] = a;
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.createImageData(W, H);
+    imgData.data.set(out);
+    ctx.putImageData(imgData, 0, 0);
+    return canvas;
+  }
+
+  // ================================================================
+  //  ХЕЛПЕРЫ
+  // ================================================================
+  function matToCanvas(mat) {
+    const canvas = document.createElement('canvas');
+    canvas.width = mat.cols;
+    canvas.height = mat.rows;
+    cv.imshow(canvas, mat);
+    return canvas;
+  }
+
+  function nextFrame() {
+    return new Promise(r => setTimeout(r, 0));
+  }
+
+  function renderResultsList() {
+    resultList.innerHTML = '';
+    if (results.length === 0) {
+      resultList.innerHTML = '<span class="empty-hint">Здесь появятся все кадры последовательности.</span>';
+      return;
+    }
+    results.forEach((r, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'thumb ' + (r.isOriginal ? 'original' : 'generated');
+
+      const c = document.createElement('canvas');
+      c.width = 100; c.height = 100;
+      const cx = c.getContext('2d');
+      const ratio = Math.min(100 / r.canvas.width, 100 / r.canvas.height);
+      const dw = r.canvas.width * ratio;
+      const dh = r.canvas.height * ratio;
+      cx.drawImage(r.canvas, (100 - dw) / 2, (100 - dh) / 2, dw, dh);
+
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = `#${i + 1} · ${r.label}`;
+
+      const dl = document.createElement('button');
+      dl.className = 'dl-btn';
+      dl.textContent = '⬇ PNG';
+      dl.onclick = () => {
+        const a = document.createElement('a');
+        a.download = `frame_${String(i + 1).padStart(3, '0')}.png`;
+        a.href = r.canvas.toDataURL('image/png');
+        a.click();
+      };
+
+      wrap.appendChild(c);
+      wrap.appendChild(label);
+      wrap.appendChild(dl);
+      resultList.appendChild(wrap);
+    });
+  }
+
+  // ================================================================
+  //  СКАЧАТЬ ВСЁ (ZIP-архив)
+  // ================================================================
+  btnDlAll.addEventListener('click', async () => {
+    if (results.length === 0) return;
+    if (typeof JSZip === 'undefined') {
+      alert('Библиотека JSZip не загрузилась. Проверьте интернет.');
+      return;
+    }
+
+    btnDlAll.disabled = true;
+    const originalText = btnDlAll.textContent;
+    btnDlAll.textContent = 'Упаковка…';
+
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder('frames');
+
+      for (let i = 0; i < results.length; i++) {
+        const dataUrl = results[i].canvas.toDataURL('image/png');
+        const base64 = dataUrl.split(',')[1];
+        const name = `frame_${String(i + 1).padStart(3, '0')}.png`;
+        folder.file(name, base64, { base64: true });
+
+        if (i % 5 === 0 || i === results.length - 1) {
+          btnDlAll.textContent = `Упаковка ${i + 1}/${results.length}…`;
+          await new Promise(r => setTimeout(r, 0));
+        }
+      }
+
+      btnDlAll.textContent = 'Сборка ZIP…';
+      const blob = await zip.generateAsync(
+        { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } },
+        (meta) => { btnDlAll.textContent = `Сборка ${Math.round(meta.percent)}%…`; }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.download = `animation_frames_${Date.now()}.zip`;
+      a.href = url;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      log(`ZIP собран: ${results.length} кадров`);
+    } catch (err) {
+      console.error(err);
+      alert('Ошибка при создании ZIP: ' + err.message);
+    } finally {
+      btnDlAll.textContent = originalText;
+      btnDlAll.disabled = false;
+    }
+  });
+
+  // ================================================================
+  //  ВСТРОЕННЫЙ ПЛЕЕР
+  // ================================================================
+  function playInline(urls, W, H) {
+    if (activePlayer) activePlayer.stop();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'player-overlay';
+
+    const box = document.createElement('div');
+    box.className = 'player-box';
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    box.appendChild(canvas);
+
+    const info = document.createElement('div');
+    info.className = 'player-info';
+    info.textContent = `Загрузка 0 / ${urls.length}…`;
+    box.appendChild(info);
+
+    const controls = document.createElement('div');
+    controls.className = 'player-controls';
+    controls.innerHTML = `
+      <button class="pp">⏸ Пауза</button>
+      <label>Интервал (мс): <input class="sp" type="number"
+        value="120" min="10" max="2000" step="10"></label>
+      <label><input class="pp2" type="checkbox"> Пинг-понг</label>
+      <button class="close">✕ Закрыть</button>
+    `;
+    box.appendChild(controls);
+
+    const ctx = canvas.getContext('2d');
+    const imgs = new Array(urls.length);
+    let loaded = 0;
+    let intervalId = null;
+    let idx = 0;
+    let direction = 1;
+    let interval = 120;
+    let pingPong = false;
+    let playing = false;
+
+    function tick() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(imgs[idx], 0, 0);
+      info.textContent = `Кадр ${idx + 1} / ${imgs.length}`;
+      if (pingPong) {
+        idx += direction;
+        if (idx >= imgs.length) { idx = imgs.length - 2; direction = -1; }
+        else if (idx < 0) { idx = 1; direction = 1; }
+      } else {
+        idx = (idx + 1) % imgs.length;
+      }
+    }
+    function start() {
+      if (intervalId) clearInterval(intervalId);
+      intervalId = setInterval(tick, interval);
+      playing = true;
+      controls.querySelector('.pp').textContent = '⏸ Пауза';
+    }
+    function pause() {
+      if (intervalId) clearInterval(intervalId);
+      intervalId = null;
+      playing = false;
+      controls.querySelector('.pp').textContent = '▶ Играть';
+    }
+    function stop() {
+      pause();
+      overlay.remove();
+      if (activePlayer && activePlayer.stop === stop) activePlayer = null;
+    }
+
+    urls.forEach((u, i) => {
+      const im = new Image();
+      im.onload = () => {
+        imgs[i] = im;
+        loaded++;
+        info.textContent = `Загрузка ${loaded} / ${urls.length}…`;
+        if (loaded === urls.length) {
+          info.textContent = `Кадр 1 / ${imgs.length}`;
+          start();
+        }
+      };
+      im.src = u;
+    });
+
+    controls.querySelector('.pp').onclick = () => { if (playing) pause(); else start(); };
+    controls.querySelector('.sp').onchange = (e) => {
+      interval = Math.max(10, parseInt(e.target.value, 10) || 120);
+      if (playing) start();
+    };
+    controls.querySelector('.pp2').onchange = (e) => {
+      pingPong = e.target.checked;
+      idx = 0; direction = 1;
+    };
+    controls.querySelector('.close').onclick = stop;
+
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) stop(); });
+
+    document.addEventListener('keydown', function escHandler(e) {
+      if (e.key === 'Escape') {
+        stop();
+        document.removeEventListener('keydown', escHandler);
+      }
+    });
+
+    activePlayer = { stop };
+  }
+
+  btnPlay.addEventListener('click', () => {
+    if (results.length === 0) return;
+    const urls = results.map(r => r.canvas.toDataURL('image/png'));
+    const W = results[0].canvas.width;
+    const H = results[0].canvas.height;
+    playInline(urls, W, H);
+  });
+
+  // ================================================================
+  //  КОМАНДА ОТ РОДИТЕЛЬСКОГО ПРИЛОЖЕНИЯ (закрытие плеера при выходе)
+  // ================================================================
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'interp-pause' && activePlayer) {
+      activePlayer.stop();
+    }
+  });
+</script>
+</body>
+</html>
