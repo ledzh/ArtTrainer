@@ -171,6 +171,7 @@ window.Tonal = (function () {
         gameOver.classList.remove('visible'); startRound();
     });
     document.addEventListener('keydown', (e) => {
+        if (isTypingTarget(e.target)) return;
         if (e.key === 'Enter' && !submitBtn.disabled && document.getElementById('screen-tonal').style.display === 'flex') {
             e.preventDefault(); submitGuess();
         }

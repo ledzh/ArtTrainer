@@ -306,6 +306,7 @@ window.LightDrag = (function () {
         gameOver.classList.remove('visible'); startRound();
     });
     document.addEventListener('keydown', (e) => {
+        if (isTypingTarget(e.target)) return;
         if (e.key === 'Enter' && document.getElementById('screen-lightdrag').style.display === 'flex') { e.preventDefault(); submit(); }
     });
 

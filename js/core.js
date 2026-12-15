@@ -18,6 +18,11 @@ window.Core = (function () {
         return distance(p, proj);
     }
 
+    function isTypingTarget(target) {
+        return !!(target && target.closest &&
+            target.closest('input, textarea, select, [contenteditable="true"]'));
+    }
+
     const VECTOR_TYPE_COLORS = {
         corner: '#7b6cf6',
         smooth: '#FC8C70',
@@ -27,6 +32,7 @@ window.Core = (function () {
     return {
         distance,
         pointToSegmentDistance,
+        isTypingTarget,
         VECTOR_TYPE_COLORS
     };
 })();
@@ -34,5 +40,6 @@ window.Core = (function () {
 /* Глобальные удобные алиасы, чтобы код модулей читался как раньше. */
 const distance = window.Core.distance;
 const pointToSegmentDistance = window.Core.pointToSegmentDistance;
+const isTypingTarget = window.Core.isTypingTarget;
 const VECTOR_TYPE_COLORS = window.Core.VECTOR_TYPE_COLORS;
 

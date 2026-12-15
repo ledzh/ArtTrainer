@@ -67,7 +67,6 @@ window.Pressure = (function () {
     let ballY = 0;
     let targetBallY = 0;
     let rawPressure = 0;
-    let isPen = false;
     let held = false;
     let sensitivity = 2.0;
     let smoothness = 5;
@@ -605,7 +604,6 @@ curveInput.addEventListener('input', applyCurve);
         const wasIdle = gameState === 'idle';
         if (wasIdle) startGame();
 
-        isPen = e.pointerType === 'pen';
         held = true;
         rawPressure = pressure;
 
@@ -722,6 +720,7 @@ curveInput.addEventListener('input', applyCurve);
         beginFromModal,
         restart,
         resetToIdle,
+        resize: resizeCanvas,
         resizeCanvas,
         isOpen: () => screenPressure.style.display === 'flex',
         isDevPanelOpen: () => false

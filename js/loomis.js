@@ -155,61 +155,59 @@ window.Loomis = (function () {
     let fileVersion = 0;
 
     async function handleFile(file) {
-            console.log('Выбран файл:', file.name);
         resetAll();  // Убираем прежнюю схему и отключаем её кнопки.
-    const version = fileVersion;
-    setStatus('Открываем фото...', 'loading');
+        const version = fileVersion;
+        setStatus('Открываем фото...', 'loading');
 
-    let img;
-    try {
-        img = await loadImage(file);
-    } catch (e) {
-        if (version === fileVersion) setStatus(e.message, 'error');
-        return;
-    }
-    if (version !== fileVersion) return;
-
-    const scale = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
-    const W = Math.max(1, Math.round(img.naturalWidth * scale));
-    const H = Math.max(1, Math.round(img.naturalHeight * scale));
-
-    const photoCanvas = $('photo-canvas');
-    const overlayCanvas = $('overlay-canvas');
-
-    // Оба слоя получают одинаковые размеры; смена размеров очищает их.
-    photoCanvas.width = overlayCanvas.width = W;
-    photoCanvas.height = overlayCanvas.height = H;
-
-    photoCtx = photoCanvas.getContext('2d');
-    overlayCtx = overlayCanvas.getContext('2d');
-    photoCtx.drawImage(img, 0, 0, W, H);
-    console.log('Фото нарисовано. Размер:', W, H);
-
-    state.W = W;
-    state.H = H;
-    state.photo = img;
-    $('placeholder').classList.add('hidden');
-    $('reset-btn').disabled = false;
-
-    // Фото уже на месте. Если модель не загрузится или не найдёт
-    // лицо, оно останется видимым, но кнопки схемы останутся выключены.
-    setStatus('Анализ лица...', 'loading');
-    let result;
-    try {
-        const model = await ensureModel();
-        if (version !== fileVersion) return;
-        result = model.detect(photoCanvas);
-    } catch (e) {
-        if (version === fileVersion) {
-            setStatus('Не удалось выполнить анализ: ' + e.message, 'error');
+        let img;
+        try {
+            img = await loadImage(file);
+        } catch (e) {
+            if (version === fileVersion) setStatus(e.message, 'error');
+            return;
         }
-        return;
-    }
+        if (version !== fileVersion) return;
 
-    if (!result.faceLandmarks?.length) {
-        setStatus('Лицо не распознано. Попробуйте фото, где лицо видно крупно.', 'error');
-        return;
-    }
+        const scale = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
+        const W = Math.max(1, Math.round(img.naturalWidth * scale));
+        const H = Math.max(1, Math.round(img.naturalHeight * scale));
+
+        const photoCanvas = $('photo-canvas');
+        const overlayCanvas = $('overlay-canvas');
+
+        // Оба слоя получают одинаковые размеры; смена размеров очищает их.
+        photoCanvas.width = overlayCanvas.width = W;
+        photoCanvas.height = overlayCanvas.height = H;
+
+        photoCtx = photoCanvas.getContext('2d');
+        overlayCtx = overlayCanvas.getContext('2d');
+        photoCtx.drawImage(img, 0, 0, W, H);
+
+        state.W = W;
+        state.H = H;
+        state.photo = img;
+        $('placeholder').classList.add('hidden');
+        $('reset-btn').disabled = false;
+
+        // Фото уже на месте. Если модель не загрузится или не найдёт
+        // лицо, оно останется видимым, но кнопки схемы останутся выключены.
+        setStatus('Анализ лица...', 'loading');
+        let result;
+        try {
+            const model = await ensureModel();
+            if (version !== fileVersion) return;
+            result = model.detect(photoCanvas);
+        } catch (e) {
+            if (version === fileVersion) {
+                setStatus('Не удалось выполнить анализ: ' + e.message, 'error');
+            }
+            return;
+        }
+
+        if (!result.faceLandmarks?.length) {
+            setStatus('Лицо не распознано. Попробуйте фото, где лицо видно крупно.', 'error');
+            return;
+        }
 
         state.landmarks = result.faceLandmarks[0];
         state.baseGeometry = computeGeometry(state.landmarks, W, H);
@@ -217,8 +215,11 @@ window.Loomis = (function () {
         STEPS.forEach(s => {
             state.transforms[s.id] = { dx: 0, dy: 0, s: 1, r: 0, curve: 0, width: 0, paths: {}, featureOffsets: {} };
         });
-        state.pointMode = false; state.featureMode = false; state.showAllMode = false;
-        state.selectedNode = null; state.draggingFeature = null;
+        state.pointMode = false;
+        state.featureMode = false;
+        state.showAllMode = false;
+        state.selectedNode = null;
+        state.draggingFeature = null;
         $('btn-point-mode').classList.remove('active');
         $('btn-feature-mode').classList.remove('active');
         $('show-all-btn').classList.remove('active');
@@ -226,12 +227,10 @@ window.Loomis = (function () {
         $('node-type-info').classList.remove('visible');
         $('feature-info').classList.remove('visible');
 
-        $('placeholder').classList.add('hidden');
-        $('reset-btn').disabled = false;
         $('show-all-btn').disabled = false;
         $('download-scheme-btn').disabled = false;
         $('download-ref-btn').disabled = false;
-        document.querySelectorAll('#screen-loomis .loomis-step-btn').forEach(b => b.disabled = false);
+        document.querySelectorAll('#screen-loomis .loomis-step-btn').forEach(b => { b.disabled = false; });
 
         selectStep(0);
         setStatus('Готово! Нажмите на элемент на холсте, чтобы настроить его.', 'ready');
@@ -998,7 +997,7 @@ if (photoCtx) {
     /* ---------- KEYBOARD ---------- */
     document.addEventListener('keydown', e => {
         if (!isActive()) return;
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (isTypingTarget(e.target)) return;
         if (!state.pointMode || !state.selectedNode) return;
         if (!POINT_EDITABLE_STEPS.includes(state.activeElement)) return;
         const tr = getTransform(state.activeElement);

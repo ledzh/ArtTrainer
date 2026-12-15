@@ -4,7 +4,6 @@
 
 [![Live Demo](https://img.shields.io/badge/demo-drawtrainer.art-blueviolet?style=flat-square)](https://drawtrainer.art/)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](./LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](./CONTRIBUTING.md)
 
 **Art Trainer** — это браузерный инструмент для практики базовых художественных навыков. Вместо хаотичных скетчей вы выполняете короткие структурированные упражнения с мгновенной обратной связью: точность линии, попадание в цвет, работа с кривыми Безье, температурой оттенка и даже «слепое» рисование по памяти.
 

@@ -79,7 +79,10 @@ window.Color = (function () {
             if (!raw) return null;
             const data = JSON.parse(raw);
             if (!data || typeof data.level !== 'number' || typeof data.round !== 'number') return null;
-            return data;
+            return {
+                level: Math.min(COLOR_MAX_LEVEL, Math.max(1, Math.floor(data.level))),
+                round: Math.min(COLOR_STAGES - 1, Math.max(0, Math.floor(data.round)))
+            };
         } catch (e) { return null; }
     }
 
@@ -335,14 +338,26 @@ window.Color = (function () {
         initColorGame();
     }
 
+    function stop() { }
+
+    function resize() { }
+
+    function hideDevPanel() {
+        colorDevPanel.classList.add('hidden');
+    }
+
     return {
         enter,
+        stop,
+        resize,
         resumeColorProgress,
         startFreshColor,
         checkColorGuess,
         nextColorLevel,
         resetColorLevel,
+        toggleDevPanel: toggleColorDevPanel,
         toggleColorDevPanel,
+        hideDevPanel,
         isDevPanelOpen: () => !colorDevPanel.classList.contains('hidden'),
         isOpen: () => document.getElementById('screen-color').style.display === 'flex'
     };

@@ -986,7 +986,10 @@ window.Vector = (function () {
             if (!raw) return null;
             const data = JSON.parse(raw);
             if (!data || typeof data.level !== 'number' || typeof data.figure !== 'number') return null;
-            return data;
+            const level = Math.min(VECTOR_MAX_LEVEL, Math.max(1, Math.floor(data.level)));
+            const figs = getVectorFigures(level);
+            const figure = Math.min(Math.max(0, figs.length - 1), Math.max(0, Math.floor(data.figure)));
+            return { level, figure };
         } catch (e) { return null; }
     }
 
@@ -1269,6 +1272,21 @@ window.Vector = (function () {
         initVectorGame();
     }
 
+    function stop() {
+        vectorState.dragging = null;
+        vectorState.celebrationActive = false;
+        vectorState.transitionActive = false;
+        vectorState.transitionPhase = null;
+        if (vectorState.transitionRAF) {
+            cancelAnimationFrame(vectorState.transitionRAF);
+            vectorState.transitionRAF = null;
+        }
+        if (vectorState.advanceTimer) {
+            clearTimeout(vectorState.advanceTimer);
+            vectorState.advanceTimer = null;
+        }
+    }
+
     function toggleVectorDevPanel() {
         if (vectorDevPanel.classList.contains('hidden')) {
             vectorDevPanel.classList.remove('hidden');
@@ -1277,6 +1295,10 @@ window.Vector = (function () {
             vectorDevPanel.classList.add('hidden');
         }
         setTimeout(resizeVectorCanvas, 50);
+    }
+
+    function hideDevPanel() {
+        vectorDevPanel.classList.add('hidden');
     }
 
     function buildVectorDevPanel() {
@@ -1354,12 +1376,16 @@ window.Vector = (function () {
 
     return {
         enter,
+        stop,
         resumeVectorProgress,
         startFreshVector,
         nextVectorLevel,
         resetVectorLevel,
+        resize: resizeVectorCanvas,
         resizeVectorCanvas,
+        toggleDevPanel: toggleVectorDevPanel,
         toggleVectorDevPanel,
+        hideDevPanel,
         isDevPanelOpen: () => !vectorDevPanel.classList.contains('hidden'),
         isOpen: () => document.getElementById('screen-vector').style.display === 'flex'
     };

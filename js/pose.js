@@ -533,7 +533,6 @@ window.Pose = (function () {
         const score = Math.round((0.6 * iou + 0.4 * coverage) * 100);
 
         buildOverlay(refMaskCanvas, W, H);
-                buildOverlay(refMaskCanvas, W, H);
 
         // Проверяем, стоит ли галочка "Показать подробности"
         const showDetails = $('pose-show-details') ? $('pose-show-details').checked : true;
@@ -644,5 +643,5 @@ window.Pose = (function () {
         applyTransform();
     }
 
-    return { enter, stop, resizeCanvas };
+    return { enter, stop, resize: resizeCanvas, resizeCanvas };
 })();

@@ -3,4 +3,4 @@ Allow: /
 Disallow: /js/
 Disallow: /styles.css
 
-Sitemap: https://ваш-домен.ru/sitemap.xml
+Sitemap: https://drawtrainer.art/sitemap.xml

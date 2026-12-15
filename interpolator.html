@@ -1092,7 +1092,12 @@
       }
     });
 
-    activePlayer = { stop };
+    activePlayer = {
+      stop,
+      pause,
+      resume: () => { if (!playing && loaded === urls.length) start(); },
+      isReady: () => loaded === urls.length
+    };
   }
 
   btnPlay.addEventListener('click', () => {
@@ -1104,11 +1109,14 @@
   });
 
   // ================================================================
-  //  КОМАНДА ОТ РОДИТЕЛЬСКОГО ПРИЛОЖЕНИЯ (закрытие плеера при выходе)
+  //  КОМАНДЫ ОТ РОДИТЕЛЬСКОГО ПРИЛОЖЕНИЯ (пауза/возобновление плеера)
   // ================================================================
   window.addEventListener('message', (e) => {
-    if (e.data && e.data.type === 'interp-pause' && activePlayer) {
-      activePlayer.stop();
+    if (!e.data || !activePlayer) return;
+    if (e.data.type === 'interp-pause') {
+      activePlayer.pause();
+    } else if (e.data.type === 'interp-resume') {
+      activePlayer.resume();
     }
   });
 </script>

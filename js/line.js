@@ -63,11 +63,13 @@ window.Line = (function () {
 
     let drawingDir = null;
 
-        let renderScheduled = false;
+    let renderScheduled = false;
+    let renderRAF = null;
     function scheduleRender() {
         if (renderScheduled) return;
         renderScheduled = true;
-        requestAnimationFrame(() => {
+        renderRAF = requestAnimationFrame(() => {
+            renderRAF = null;
             renderScheduled = false;
             render();
         });
@@ -88,7 +90,10 @@ window.Line = (function () {
             if (!raw) return null;
             const data = JSON.parse(raw);
             if (!data || typeof data.level !== 'number' || typeof data.figure !== 'number') return null;
-            return data;
+            const level = Math.min(MAX_LEVEL, Math.max(1, Math.floor(data.level)));
+            const figs = LINE_LEVELS[level] || LINE_LEVELS[1] || [];
+            const figure = Math.min(Math.max(0, figs.length - 1), Math.max(0, Math.floor(data.figure)));
+            return { level, figure };
         } catch (e) { return null; }
     }
 
@@ -1078,7 +1083,7 @@ window.Line = (function () {
         return { x: (p.x - view.offsetX) / view.factor, y: (p.y - view.offsetY) / view.factor };
     }
 
-        function isOutsideContour(p) {
+    function isOutsideContour(p) {
         const fig = getFigure();
         if (!fig) return false;
         const pts = fig.points;
@@ -1176,7 +1181,7 @@ window.Line = (function () {
             }
         }
 
-                if (segmentOutsideContour(last, p)) {
+            if (segmentOutsideContour(last, p)) {
             if (currentPath.length > pathAnchor + 1) currentPath.length = pathAnchor + 1;
             resumeRequired = true;
             scheduleRender();
@@ -1291,17 +1296,44 @@ window.Line = (function () {
         if (!devPanel.classList.contains('hidden')) buildDevPanel();
     }
 
+    function stop() {
+        isDrawing = false;
+        resumeRequired = false;
+        drawingDir = null;
+
+        celebrationActive = false;
+        transitionActive = false;
+        transitionPhase = null;
+
+        if (celebrationRAF) { cancelAnimationFrame(celebrationRAF); celebrationRAF = null; }
+        if (transitionRAF) { cancelAnimationFrame(transitionRAF); transitionRAF = null; }
+        if (hintFadeRAF) { cancelAnimationFrame(hintFadeRAF); hintFadeRAF = null; }
+        if (rippleRAF) { cancelAnimationFrame(rippleRAF); rippleRAF = null; }
+        if (renderRAF) { cancelAnimationFrame(renderRAF); renderRAF = null; }
+        renderScheduled = false;
+
+        hintFadeStarted = false;
+        hintFadeProgress = 0;
+    }
+
+    function hideDevPanel() {
+        devPanel.classList.add('hidden');
+    }
+
     /* ---- Публичный API раздела ---- */
     return {
         enter,
+        stop,
         resumeProgress,
         startFresh,
         showHint,
         restartCurrentFigure,
         nextLevel,
         resetLevel,
+        resize: resizeCanvas,
         resizeCanvas,
         toggleDevPanel,
+        hideDevPanel,
         isDevPanelOpen: () => !devPanel.classList.contains('hidden'),
         isOpen: () => document.getElementById('screen-exercise').style.display === 'flex'
     };
